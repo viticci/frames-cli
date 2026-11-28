@@ -63,16 +63,16 @@ export PATH="$HOME/.local/bin:$PATH"
 
 Then restart your terminal or run `source ~/.zshrc`.
 
-### Option C: Install with pip
+### Option C: Install as a Python tool
 
-With Git installed, run this in an active virtual environment:
+With Git and [uv](https://docs.astral.sh/uv/) or [pipx](https://pipx.pypa.io/) installed, run one of these:
 
 ```bash
-python -m pip install "git+https://github.com/viticci/frames-cli.git"
-frames --version
+uv tool install "git+https://github.com/viticci/frames-cli.git"
+pipx install "git+https://github.com/viticci/frames-cli.git"
 ```
 
-Pip installs Pillow automatically.
+Both install Pillow automatically, keep Frames in its own environment, and put `frames` on your PATH. Update later with `uv tool upgrade frames-cli` or `pipx upgrade frames-cli`.
 
 ### Setup
 
