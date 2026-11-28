@@ -63,6 +63,17 @@ export PATH="$HOME/.local/bin:$PATH"
 
 Then restart your terminal or run `source ~/.zshrc`.
 
+### Option C: Install as a Python tool
+
+With Git and [uv](https://docs.astral.sh/uv/) or [pipx](https://pipx.pypa.io/) installed, run one of these:
+
+```bash
+uv tool install "git+https://github.com/viticci/frames-cli.git"
+pipx install "git+https://github.com/viticci/frames-cli.git"
+```
+
+Both install Pillow automatically, keep Frames in its own environment, and put `frames` on your PATH. Update later with `uv tool upgrade frames-cli` or `pipx upgrade frames-cli`.
+
 ### Setup
 
 The CLI offers to download Apple Frames 4 assets when a command needs them and you run it interactively. Setup also checks video requirements and, on macOS, can install ffmpeg for you with Homebrew if it is missing. You can also set up manually:
