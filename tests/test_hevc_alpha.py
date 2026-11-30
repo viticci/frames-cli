@@ -21,6 +21,8 @@ loader = importlib.machinery.SourceFileLoader("frames_hevc_alpha_tests", str(FRA
 spec = importlib.util.spec_from_loader(loader.name, loader)
 frames = importlib.util.module_from_spec(spec)
 loader.exec_module(frames)
+# Tests call main() in-process; never move a developer's real config out of ~/.config/frames.
+frames.LEGACY_CONFIG_FILE = frames.CONFIG_FILE
 
 ENCODER_HELP = """Encoder hevc_videotoolbox [VideoToolbox H.265 Encoder]:
     Supported pixel formats: nv12 yuv420p bgra

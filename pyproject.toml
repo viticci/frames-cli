@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "Frame screenshots and screen recordings with Apple product bezels"
 readme = "README.md"
 requires-python = ">=3.8"
-dependencies = ["Pillow"]
+dependencies = ["Pillow", "platformdirs>=4"]
 
 [project.urls]
 Repository = "https://github.com/viticci/frames-cli"

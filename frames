@@ -6,8 +6,10 @@ screenshot dimensions, applies colored frames with masks, merges multiple
 screenshots side by side. Replicates Apple Frames shortcut functionality for
 use in terminal workflows and AI agent pipelines.
 
-Assets default to the Apple Frames Shortcuts location on macOS and standard
-app data directories elsewhere.
+Config and downloaded assets live in the per-platform directories reported by
+platformdirs: assets in the user cache directory, config in the user config
+directory. On macOS, assets installed by the Apple Frames shortcut are used in
+place when no downloaded pack exists.
 """
 
 import argparse
@@ -33,13 +35,23 @@ except ImportError:
     print("Error: Pillow is required. Install with: pip3 install Pillow", file=sys.stderr)
     sys.exit(1)
 
+try:
+    import platformdirs
+except ImportError:
+    print("Error: platformdirs is required. Install with: pip3 install platformdirs", file=sys.stderr)
+    sys.exit(1)
+
 warnings.simplefilter("error", Image.DecompressionBombWarning)
 
 VERSION = "1.8.0"
 APP_NAME = "frames"
+APP_AUTHOR = "viticci"  # only used in Windows paths
 HOME = Path.home()
-CONFIG_DIR = HOME / ".config" / "frames"
+PLATFORM_DIRS = platformdirs.PlatformDirs(APP_NAME, appauthor=APP_AUTHOR)
+CONFIG_DIR = PLATFORM_DIRS.user_config_path
 CONFIG_FILE = CONFIG_DIR / "config.json"
+# Where config lived on every platform before Frames used platformdirs.
+LEGACY_CONFIG_FILE = HOME / ".config" / APP_NAME / "config.json"
 ASSETS_URL = "https://cdn.macstories.net/images/uploads/2026/11/18/appleframes431-1795036082113-06f3c2ecbf.zip"
 ASSETS_MIN_VERSION = 4
 # Newest devices and poses in the standard pack, each with a frame that proves
@@ -93,8 +105,11 @@ def get_shortcuts_assets_dir(home=None):
     return home / "Library/Mobile Documents/iCloud~is~workflow~my~workflows/Documents/Frames"
 
 
-def get_app_data_assets_dir(home=None, platform=None, environ=None):
-    """Return the standard per-platform app data assets directory."""
+def get_legacy_assets_dir(home=None, platform=None, environ=None):
+    """Return the app data assets directory Frames used before platformdirs.
+
+    Only used to find packs installed by older versions.
+    """
     home = Path(home) if home is not None else HOME
     platform = platform or sys.platform
     environ = environ or os.environ
@@ -106,17 +121,11 @@ def get_app_data_assets_dir(home=None, platform=None, environ=None):
     return Path(environ.get("XDG_DATA_HOME", home / ".local/share")) / APP_NAME / "assets"
 
 
-def get_default_assets_dir(home=None, platform=None, environ=None):
-    """Return the preferred default assets directory for the current platform."""
-    platform = platform or sys.platform
-    if platform == "darwin":
-        return get_shortcuts_assets_dir(home)
-    return get_app_data_assets_dir(home, platform, environ)
-
-
-SHORTCUTS_ASSETS = get_shortcuts_assets_dir()
-APPDATA_ASSETS = get_app_data_assets_dir()
-DEFAULT_ASSETS = get_default_assets_dir()
+# Downloaded packs can be fetched again, so they belong in the cache directory.
+DEFAULT_ASSETS = PLATFORM_DIRS.user_cache_path / "assets"
+# The shortcut's own folder, macOS only: read in place, never written or removed.
+SHORTCUTS_ASSETS = get_shortcuts_assets_dir() if sys.platform == "darwin" else None
+LEGACY_ASSETS = get_legacy_assets_dir()
 
 
 def _expand_path(path_value):
@@ -176,8 +185,10 @@ def resolve_assets_dir(args_assets=None, config=None):
         return _expand_path(config["assets_path"]), "config"
     if check_assets_version(DEFAULT_ASSETS)[0]:
         return DEFAULT_ASSETS, "default"
-    if DEFAULT_ASSETS != APPDATA_ASSETS and check_assets_version(APPDATA_ASSETS)[0]:
-        return APPDATA_ASSETS, "app-data"
+    if SHORTCUTS_ASSETS is not None and check_assets_version(SHORTCUTS_ASSETS)[0]:
+        return SHORTCUTS_ASSETS, "shortcuts"
+    if LEGACY_ASSETS != DEFAULT_ASSETS and check_assets_version(LEGACY_ASSETS)[0]:
+        return LEGACY_ASSETS, "legacy"
     return DEFAULT_ASSETS, "default"
 
 
@@ -399,8 +410,8 @@ def download_assets(dest_dir):
 def guided_setup(reason=None):
     """Interactive guided setup — download and install Apple Frames 4 assets.
     Returns True on success, False if cancelled or failed."""
-    default_path = get_default_assets_dir()
-    short_default = str(default_path).replace(str(HOME), "~")
+    default_path = DEFAULT_ASSETS
+    short_default = _short_path(default_path)
 
     print()
     if reason:
@@ -435,11 +446,11 @@ def guided_setup(reason=None):
     config["assets_path"] = str(dest)
     save_config(config)
 
-    short_dest = str(dest).replace(str(HOME), "~")
+    short_dest = _short_path(dest)
     print()
     print(f"  {C.green('Setup complete!')}")
     print(f"  {C.bold('Assets:')}  {short_dest}")
-    print(f"  {C.bold('Config:')}  {CONFIG_FILE}")
+    print(f"  {C.bold('Config:')}  {_short_path(CONFIG_FILE)}")
     offer_video_tools_setup()
     print()
     print(f"  {C.dim('Run')} {C.cyan('frames')} screenshot.png {C.dim('to get started.')}")
@@ -550,7 +561,7 @@ def show_splash():
     assets_dir = get_assets_dir()
     ok, ver = check_assets_version(assets_dir)
     if ok:
-        short = str(assets_dir).replace(str(HOME), "~")
+        short = _short_path(assets_dir)
         pngs = len(list(assets_dir.glob("*.png")))
         print(f"  {C.green('Assets installed')} {C.dim(f'(v{ver}, {pngs} frames)')}")
         print(f"  {C.dim(short)}")
@@ -779,7 +790,7 @@ def resolve_device_entry(width, height, device_dict, force_device=None, device_i
 
 
 def load_config():
-    """Load user config from ~/.config/frames/config.json."""
+    """Load user config from the platform's config directory."""
     config, error = read_config_file()
     if error:
         raise ValueError(f"Invalid config at {CONFIG_FILE}: {error} Run 'frames doctor' for details.")
@@ -793,6 +804,226 @@ def save_config(config):
         tmp.write("\n")
         tmp_path = Path(tmp.name)
     os.replace(tmp_path, CONFIG_FILE)
+
+
+# ── Migration From Older Locations ───────────────────────────────────────────
+
+def _same_path(first, second):
+    """True when two paths name the same location, whether or not it exists."""
+    try:
+        return Path(first).expanduser().resolve() == Path(second).expanduser().resolve()
+    except (OSError, RuntimeError):
+        return False
+
+
+def _short_path(path):
+    """Path for status output, with the home directory written as ~.
+
+    Errors and JSON output keep absolute paths.
+    """
+    for home in (HOME, HOME.resolve()):
+        try:
+            return str(Path("~") / Path(path).relative_to(home))
+        except ValueError:
+            continue
+    return str(path)
+
+
+def _remove_dir_if_empty(path):
+    try:
+        Path(path).rmdir()
+    except OSError:
+        pass
+
+
+def _interactive():
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+def migrate_legacy_config():
+    """Move config from ~/.config/frames to the platform config directory.
+
+    Returns True when the file was moved. If the new location cannot be
+    written, this run keeps using the old file.
+    """
+    global CONFIG_DIR, CONFIG_FILE
+
+    if CONFIG_FILE.exists() or not LEGACY_CONFIG_FILE.is_file():
+        return False
+    if _same_path(LEGACY_CONFIG_FILE, CONFIG_FILE):
+        return False
+
+    try:
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=CONFIG_DIR, delete=False) as tmp:
+            tmp_path = Path(tmp.name)
+        try:
+            shutil.copy2(LEGACY_CONFIG_FILE, tmp_path)
+            os.replace(tmp_path, CONFIG_FILE)
+        except OSError:
+            tmp_path.unlink(missing_ok=True)
+            raise
+    except OSError as error:
+        print(
+            f"Warning: could not move config to {CONFIG_FILE} ({error}); using {LEGACY_CONFIG_FILE}.",
+            file=sys.stderr,
+        )
+        CONFIG_DIR, CONFIG_FILE = LEGACY_CONFIG_FILE.parent, LEGACY_CONFIG_FILE
+        return False
+
+    try:
+        LEGACY_CONFIG_FILE.unlink()
+    except OSError:
+        pass  # reported later as a leftover
+    else:
+        _remove_dir_if_empty(LEGACY_CONFIG_FILE.parent)
+    print(
+        f"Moved Frames config from {_short_path(LEGACY_CONFIG_FILE)} to {_short_path(CONFIG_FILE)}.",
+        file=sys.stderr,
+    )
+    return True
+
+
+def pending_assets_migration(args_assets=None, config=None):
+    """Return the old assets directory that should move to the cache directory, or None.
+
+    Only a pack Frames is using from its own old default location qualifies.
+    Folders chosen with --assets or FRAMES_ASSETS, custom config paths, and the
+    shortcut's iCloud folder are never moved.
+    """
+    config = load_config() if config is None else config
+    assets_dir, source = resolve_assets_dir(args_assets, config)
+    if source not in ("config", "legacy") or not _same_path(assets_dir, LEGACY_ASSETS):
+        return None
+    if _same_path(LEGACY_ASSETS, DEFAULT_ASSETS) or LEGACY_ASSETS.is_symlink():
+        return None
+    if not check_assets_version(LEGACY_ASSETS)[0]:
+        return None
+    if DEFAULT_ASSETS.exists() and (not DEFAULT_ASSETS.is_dir() or any(DEFAULT_ASSETS.iterdir())):
+        return None
+    return LEGACY_ASSETS
+
+
+def migrate_legacy_assets(source_dir):
+    """Move an old asset pack to the cache directory and repoint config at it."""
+    config = load_config()
+    points_at_source = "assets_path" in config and _same_path(config["assets_path"], source_dir)
+
+    DEFAULT_ASSETS.parent.mkdir(parents=True, exist_ok=True)
+    if DEFAULT_ASSETS.exists():
+        DEFAULT_ASSETS.rmdir()  # pending_assets_migration only allows an empty directory
+    shutil.move(str(source_dir), str(DEFAULT_ASSETS))
+    _remove_dir_if_empty(Path(source_dir).parent)
+
+    declined = config.pop("assets_migration_declined", None) is not None
+    if points_at_source:
+        config["assets_path"] = str(DEFAULT_ASSETS)
+    if points_at_source or declined:
+        save_config(config)
+    return DEFAULT_ASSETS
+
+
+def find_legacy_leftovers(config=None):
+    """List files older versions left behind that are safe to offer for removal.
+
+    Returns (kind, path) pairs. A pack that is still in use, the cache
+    directory, and the shortcut's iCloud folder are never listed.
+    """
+    config = load_config() if config is None else config
+    leftovers = []
+
+    in_use = [resolve_assets_dir(None, config)[0], DEFAULT_ASSETS]
+    if "assets_path" in config:
+        in_use.append(_expand_path(config["assets_path"]))
+    if SHORTCUTS_ASSETS is not None:
+        in_use.append(SHORTCUTS_ASSETS)
+    if (
+        LEGACY_ASSETS.is_dir()
+        and not LEGACY_ASSETS.is_symlink()
+        and (LEGACY_ASSETS / "NewFrames.json").is_file()
+        and not any(_same_path(LEGACY_ASSETS, path) for path in in_use)
+    ):
+        leftovers.append(("assets", LEGACY_ASSETS))
+
+    if (
+        LEGACY_CONFIG_FILE.is_file()
+        and CONFIG_FILE.exists()
+        and not _same_path(LEGACY_CONFIG_FILE, CONFIG_FILE)
+    ):
+        leftovers.append(("config", LEGACY_CONFIG_FILE))
+
+    return leftovers
+
+
+def offer_legacy_cleanup(leftovers):
+    """Ask before deleting each leftover; without a terminal, only list them."""
+    if not leftovers:
+        return
+    labels = {"assets": "old asset pack", "config": "old config file"}
+    print()
+    if not _interactive():
+        print(f"  {C.bold('Left over from an older version:')}")
+        for kind, path in leftovers:
+            print(f"    {C.dim('-')} {labels[kind]}: {_short_path(path)}")
+        print(f"  {C.dim('Run')} {C.cyan('frames setup --migrate')} {C.dim('in a terminal to remove them.')}")
+        return
+
+    for kind, path in leftovers:
+        try:
+            answer = input(f"  Delete the {labels[kind]} at {C.cyan(_short_path(path))}? [y/N] ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return
+        if answer not in ("y", "yes"):
+            print(f"  {C.dim('Kept.')}")
+            continue
+        try:
+            if kind == "assets":
+                shutil.rmtree(path)
+            else:
+                path.unlink()
+        except OSError as error:
+            print(f"  {C.red('Error')}: could not delete {path}: {error}", file=sys.stderr)
+            continue
+        _remove_dir_if_empty(path.parent)
+        print(f"  {C.green('Deleted.')}")
+
+
+def offer_assets_migration(args_assets=None):
+    """Ask once, in a terminal, to move an old asset pack to the cache directory."""
+    if not _interactive():
+        return
+    config = load_config()
+    if config.get("assets_migration_declined"):
+        return
+    source_dir = pending_assets_migration(args_assets, config)
+    if source_dir is None:
+        return
+
+    print()
+    print(f"  Frames now keeps downloaded assets in {C.cyan(_short_path(DEFAULT_ASSETS))}.")
+    try:
+        answer = input(f"  Move your asset pack there from {C.cyan(_short_path(source_dir))}? [Y/n] ").strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return
+
+    if answer not in ("", "y", "yes"):
+        config["assets_migration_declined"] = True
+        save_config(config)
+        print(f"  {C.dim('Left in place. Run')} {C.cyan('frames setup --migrate')} {C.dim('to move it later.')}")
+        print()
+        return
+
+    try:
+        migrate_legacy_assets(source_dir)
+    except OSError as error:
+        print(f"  {C.red('Error')}: could not move assets: {error}", file=sys.stderr)
+        print()
+        return
+    print(f"  {C.green('Moved.')}")
+    offer_legacy_cleanup(find_legacy_leftovers())
+    print()
 
 
 def saved_default_color(base, colors, user_defaults):
@@ -3349,8 +3580,31 @@ def cmd_colors(args):
     else:
         print(f"\n  {C.dim('No changes saved.')}\n")
 
+def cmd_setup_migrate():
+    """Move an old asset pack to the cache directory, then offer to remove leftovers."""
+    source_dir = pending_assets_migration()
+    if source_dir is not None:
+        try:
+            migrate_legacy_assets(source_dir)
+        except OSError as error:
+            print(f"{C.red('Error')}: could not move assets: {error}", file=sys.stderr)
+            sys.exit(1)
+        print(f"  {C.green('Moved assets')} from {_short_path(source_dir)} to {_short_path(DEFAULT_ASSETS)}")
+
+    leftovers = find_legacy_leftovers()
+    offer_legacy_cleanup(leftovers)
+    if source_dir is None and not leftovers:
+        print(f"  {C.dim('Nothing to migrate or clean up.')}")
+
+
 def cmd_setup(args):
     """Configure the assets directory path, or download assets interactively."""
+    if getattr(args, "migrate", False):
+        if args.path is not None or getattr(args, "subfolder", None) is not None:
+            print(f"{C.red('Error')}: --migrate cannot be combined with a path or subfolder option.", file=sys.stderr)
+            sys.exit(1)
+        cmd_setup_migrate()
+        return
     config = load_config()
     if args.path is None:
         if getattr(args, "subfolder", None) is not None:
@@ -3401,11 +3655,11 @@ def cmd_setup(args):
 
     print()
     print(f"  {C.green('Setup complete!')}")
-    print(f"  {C.bold('Assets path:')} {assets_path}")
+    print(f"  {C.bold('Assets path:')} {_short_path(assets_path)}")
     print(f"  {C.bold('Frame PNGs:')}  {len(pngs)}")
     print(f"  {C.bold('Devices:')}     {device_count}")
     print(f"  {C.bold('Subfolder:')}   {'on' if subfolder_status else 'off'} {C.dim('(save to /framed/ subfolder)')}")
-    print(f"  {C.bold('Config:')}      {CONFIG_FILE}")
+    print(f"  {C.bold('Config:')}      {_short_path(CONFIG_FILE)}")
     offer_video_tools_setup()
     print()
     print(f"  {C.dim('You can now run')} {C.cyan('frames screenshot.png')} {C.dim('from anywhere.')}")
@@ -3721,10 +3975,19 @@ def cmd_doctor(args):
         notes.append("Using FRAMES_ASSETS from the environment.")
     elif assets_source == "--assets":
         notes.append("Using assets directory from the CLI flag.")
-    elif assets_source == "default" and sys.platform == "darwin":
-        notes.append("Using the Apple Frames Shortcuts/iCloud assets directory.")
-    elif assets_source == "app-data":
-        notes.append("Using the fallback Application Support assets directory.")
+    elif assets_source == "shortcuts":
+        notes.append("Using the Apple Frames shortcut's iCloud assets directory in place.")
+    elif assets_source == "legacy":
+        notes.append("Using assets from the default location of an older Frames version.")
+
+    migration_source = pending_assets_migration(getattr(args, "assets", None), config or {})
+    if migration_source is not None:
+        notes.append(f"Assets can move from {migration_source} to the cache directory at {DEFAULT_ASSETS}.")
+    leftovers = find_legacy_leftovers(config or {})
+    if leftovers:
+        notes.append(
+            "Left over from an older version: " + ", ".join(str(path) for _, path in leftovers) + "."
+        )
 
     next_steps = []
     if any("Config file is unreadable" in issue for issue in issues):
@@ -3737,6 +4000,10 @@ def cmd_doctor(args):
         next_steps.append(f"Install video tools: {_video_tools_install_hint(video_tools_error)}")
     if not next_steps:
         next_steps.append("No action needed.")
+    if migration_source is not None:
+        next_steps.append("Optional: run `frames setup --migrate` to move your assets to the cache directory.")
+    elif leftovers:
+        next_steps.append("Optional: run `frames setup --migrate` to remove files left by an older version.")
 
     result = {
         "ok": not issues,
@@ -3754,6 +4021,7 @@ def cmd_doctor(args):
         "issues": issues,
         "notes": notes,
         "next_steps": next_steps,
+        "legacy_leftovers": [str(path) for _, path in leftovers],
     }
     if bad_default_colors:
         result["bad_default_colors"] = bad_default_colors
@@ -3765,14 +4033,14 @@ def cmd_doctor(args):
     print()
     status = C.green("OK") if result["ok"] else C.red("Needs attention")
     print(f"  {C.bold('Frames Doctor')} {status}")
-    print(f"  {C.bold('Assets:')} {assets_dir}")
+    print(f"  {C.bold('Assets:')} {_short_path(assets_dir)}")
     print(f"  {C.bold('Source:')} {assets_source}")
     version_text = f"v{ver}" if ver is not None else "unknown"
     print(f"  {C.bold('Version:')} {version_text}")
     print(f"  {C.bold('Frame PNGs:')} {png_count}")
     video_status = C.green("OK") if video_tools_error is None else C.yellow("Missing")
     print(f"  {C.bold('Video tools:')} {video_status}")
-    print(f"  {C.bold('Config:')} {CONFIG_FILE}")
+    print(f"  {C.bold('Config:')} {_short_path(CONFIG_FILE)}")
 
     if notes:
         print()
@@ -3937,6 +4205,7 @@ def build_parser():
     setup_p.add_argument("path", nargs='?', default=None, help="Existing assets folder (bare frames setup is interactive)")
     setup_p.add_argument("--subfolder", action="store_true", default=None, help="Set default to a framed subfolder")
     setup_p.add_argument("--no-subfolder", action="store_false", dest="subfolder", help="Set default to next to originals")
+    setup_p.add_argument("--migrate", action="store_true", help="Move assets from an older version's location to the cache directory and offer to remove leftovers")
 
     # Doctor command
     sub.add_parser("doctor", help="Diagnose asset and config problems")
@@ -3986,6 +4255,8 @@ def main():
     if args.no_color or os.environ.get("NO_COLOR") or not sys.stdout.isatty():
         C.enabled = False
 
+    migrate_legacy_config()
+
     try:
         # No command → show splash
         if args.cmd is None:
@@ -3995,6 +4266,8 @@ def main():
 
         # Resolve assets directory (setup doesn't need it)
         if args.cmd not in ("setup", "doctor"):
+            if not args.json:
+                offer_assets_migration(args.assets)
             args.assets = str(get_assets_dir(args.assets))
 
         # Route commands

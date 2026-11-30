@@ -11,6 +11,7 @@ Frame device screenshots and screen recordings with Apple product bezels from th
 ### Requirements
 - Python 3.8+
 - Pillow (Python imaging library)
+- platformdirs (finds the config and cache folders for your system)
 - ffmpeg 5.1+ and ffprobe 5.1+ for video framing (`frames setup` checks this and can install ffmpeg with Homebrew on macOS)
 
 ### Option A: Clone the repo (recommended)
@@ -18,7 +19,7 @@ Frame device screenshots and screen recordings with Apple product bezels from th
 ```bash
 git clone https://github.com/viticci/frames-cli.git
 cd frames-cli
-pip3 install Pillow
+pip3 install Pillow platformdirs
 ```
 
 Then symlink the script into a directory that's already in your PATH:
@@ -49,7 +50,7 @@ frames --version
 ### Option B: Direct download
 
 ```bash
-pip3 install Pillow
+pip3 install Pillow platformdirs
 mkdir -p ~/.local/bin
 curl -o ~/.local/bin/frames https://raw.githubusercontent.com/viticci/frames-cli/main/frames
 chmod +x ~/.local/bin/frames
@@ -72,7 +73,7 @@ uv tool install "git+https://github.com/viticci/frames-cli.git"
 pipx install "git+https://github.com/viticci/frames-cli.git"
 ```
 
-Both install Pillow automatically, keep Frames in its own environment, and put `frames` on your PATH. Update later with `uv tool upgrade frames-cli` or `pipx upgrade frames-cli`.
+Both install Pillow and platformdirs automatically, keep Frames in its own environment, and put `frames` on your PATH. Update later with `uv tool upgrade frames-cli` or `pipx upgrade frames-cli`.
 
 ### Setup
 
@@ -86,7 +87,7 @@ frames setup
 frames setup /path/to/Frames
 ```
 
-The guided setup downloads the asset pack, extracts it, and saves the path to `~/.config/frames/config.json`. If assets get corrupted or you need a fresh copy, run `frames setup` again to re-download.
+The guided setup downloads the asset pack to your cache folder, extracts it, and saves the path to the [config file](#configuration). If assets get corrupted, a cleanup tool empties the cache, or you need a fresh copy, run `frames setup` again to re-download.
 
 You can also set the `FRAMES_ASSETS` environment variable instead of using the config file.
 
@@ -547,7 +548,7 @@ frames list
 
 ### `colors`
 
-Interactive TUI color picker (curses). Navigate with arrow keys, select with space, confirm with enter. Sets per-device default colors stored in `~/.config/frames/config.json`.
+Interactive TUI color picker (curses). Navigate with arrow keys, select with space, confirm with enter. Sets per-device default colors stored in the [config file](#configuration).
 
 ```bash
 frames colors
@@ -581,7 +582,7 @@ frames --json info screenshot.png
 
 ### `setup`
 
-Download assets or configure the assets folder path. Without arguments, starts an interactive download from `cdn.macstories.net` (~55 MB). With a path, points the CLI at an existing assets folder. With only `--subfolder` or `--no-subfolder`, updates that setting without starting setup.
+Download assets or configure the assets folder path. Without arguments, starts an interactive download from `cdn.macstories.net` (~55 MB). With a path, points the CLI at an existing assets folder. With only `--subfolder` or `--no-subfolder`, updates that setting without starting setup. With `--migrate`, moves assets from an older version's default folder to the cache folder; see [Upgrading from 1.8.0 or earlier](#upgrading-from-180-or-earlier).
 
 ```bash
 # Download assets interactively (first-time setup or re-download)
@@ -593,6 +594,9 @@ frames setup /path/to/Frames
 # With subfolder mode
 frames setup --subfolder /path/to/Frames     # enable subfolder mode by default
 frames setup --no-subfolder /path/to/Frames  # disable subfolder mode (default)
+
+# Move assets from an older version's folder and clean up
+frames setup --migrate
 ```
 
 If assets are missing or outdated, commands that need them offer to download them in an interactive terminal. JSON and non-interactive runs fail instead; JSON output includes `setup_required: true`.
@@ -614,7 +618,15 @@ The report lists issues and suggested next steps. In scripts, inspect the JSON `
 
 ## Configuration
 
-The `setup` and `colors` commands write to `~/.config/frames/config.json`:
+Frames uses [platformdirs](https://platformdirs.readthedocs.io/) to pick its folders:
+
+| | Config file | Downloaded assets |
+| --- | --- | --- |
+| macOS | `~/Library/Application Support/frames/config.json` | `~/Library/Caches/frames/assets` |
+| Linux | `~/.config/frames/config.json` (or under `$XDG_CONFIG_HOME`) | `~/.cache/frames/assets` (or under `$XDG_CACHE_HOME`) |
+| Windows | `%LOCALAPPDATA%\viticci\frames\config.json` | `%LOCALAPPDATA%\viticci\frames\Cache\assets` |
+
+`frames doctor` prints the paths in use. The `setup` and `colors` commands write to the config file:
 
 ```json
 {
@@ -627,7 +639,20 @@ The `setup` and `colors` commands write to `~/.config/frames/config.json`:
 }
 ```
 
-**Assets priority order:** `--assets` flag > `FRAMES_ASSETS` env var > config file > default iCloud Shortcuts path.
+**Assets priority order:** `--assets` flag > `FRAMES_ASSETS` env var > config file > cache folder > the Apple Frames shortcut's iCloud folder (macOS) > the default folder of Frames 1.8.0 and earlier.
+
+On macOS, Frames reads the shortcut's iCloud folder in place when no pack is in the cache folder. It never downloads into that folder, moves it, or deletes it.
+
+### Upgrading from 1.8.0 or earlier
+
+Earlier versions kept config in `~/.config/frames/config.json` on every system and downloaded assets to the shortcut's iCloud folder on macOS or the app data folder elsewhere.
+
+- Install platformdirs first if you cloned the repo or downloaded the script: `pip3 install platformdirs`.
+- Config moves to the new location the first time you run any command. Frames prints one line on stderr when it does.
+- A saved `assets_path` keeps working, so nothing changes for assets in the shortcut's iCloud folder or a folder you chose.
+- If your pack is in the old app data folder (`~/Library/Application Support/frames/assets`, `~/.local/share/frames/assets`, or `%LOCALAPPDATA%\frames\assets`), Frames asks once, in a terminal, whether to move it to the cache folder. Scripts and `--json` runs are never asked and keep using the old folder.
+- `frames setup --migrate` moves the pack at any time without asking, then offers to delete files an older version left behind. It asks before each deletion.
+- `frames doctor` lists a pending move and any leftovers.
 
 **Color priority order:** `--colors` per-input value > `--color` flag > config default (set via `colors` command) > first color in device list.
 
@@ -698,7 +723,7 @@ Watch Ultra 4 supports 6 case + band combinations and Watch Ultra 3 supports 13.
 
 ## Development
 
-From a repository checkout with Pillow installed, run the test suite:
+From a repository checkout with Pillow and platformdirs installed, run the test suite:
 
 ```bash
 python3 -m unittest discover -s tests -v
