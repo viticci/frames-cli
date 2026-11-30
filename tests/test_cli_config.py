@@ -20,6 +20,14 @@ loader = importlib.machinery.SourceFileLoader("frames_cli_config", str(FRAMES_PA
 spec = importlib.util.spec_from_loader(loader.name, loader)
 frames = importlib.util.module_from_spec(spec)
 loader.exec_module(frames)
+# Tests call main() in-process; never move a developer's real config out of ~/.config/frames.
+frames.LEGACY_CONFIG_FILE = frames.CONFIG_FILE
+
+
+def config_file_under(home):
+    """Config path a frames subprocess uses when HOME is `home` and no XDG variables are set."""
+    with mock.patch.dict(os.environ, {"HOME": str(home)}, clear=True):
+        return frames.platformdirs.PlatformDirs(frames.APP_NAME, appauthor=frames.APP_AUTHOR).user_config_path / "config.json"
 
 
 class ConfigTests(unittest.TestCase):
@@ -36,7 +44,9 @@ class ConfigTests(unittest.TestCase):
         self.stack.enter_context(mock.patch.object(frames, "CONFIG_FILE", self.config_file))
         self.stack.enter_context(mock.patch.object(frames, "CONFIG_DIR", self.root))
         self.stack.enter_context(mock.patch.object(frames, "DEFAULT_ASSETS", self.assets))
-        self.stack.enter_context(mock.patch.object(frames, "APPDATA_ASSETS", self.assets))
+        self.stack.enter_context(mock.patch.object(frames, "LEGACY_ASSETS", self.assets))
+        self.stack.enter_context(mock.patch.object(frames, "SHORTCUTS_ASSETS", None))
+        self.stack.enter_context(mock.patch.object(frames, "LEGACY_CONFIG_FILE", self.root / "legacy" / "config.json"))
         self.stack.enter_context(mock.patch.dict(os.environ, {}, clear=True))
         self.stack.enter_context(mock.patch.object(frames, "_video_tools_error", return_value=None))
 
@@ -66,9 +76,8 @@ class ConfigTests(unittest.TestCase):
                 self.assertEqual(self.config_file.read_bytes(), content)
 
     def test_invalid_config_commands_do_not_write_outputs_or_settings(self):
-        config_dir = self.root / ".config" / "frames"
-        config_dir.mkdir(parents=True)
-        config_file = config_dir / "config.json"
+        config_file = config_file_under(self.root)
+        config_file.parent.mkdir(parents=True)
         source = self.root / "shot.png"
         Image.new("RGB", (8, 12), "red").save(source)
         env = dict(os.environ, HOME=str(self.root), FRAMES_ASSETS=str(self.assets))
@@ -128,7 +137,7 @@ class ConfigTests(unittest.TestCase):
         self.assertFalse(self.config_file.exists())
 
     def test_bare_command_reports_invalid_config_without_traceback(self):
-        config_file = self.root / ".config" / "frames" / "config.json"
+        config_file = config_file_under(self.root)
         config_file.parent.mkdir(parents=True)
         config_file.write_text("null", encoding="utf-8")
         env = dict(os.environ, HOME=str(self.root))

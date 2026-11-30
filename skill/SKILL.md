@@ -186,8 +186,12 @@ frames setup /path/to/Frames
 Config file:
 
 ```text
-~/.config/frames/config.json
+macOS:   ~/Library/Application Support/frames/config.json
+Linux:   ~/.config/frames/config.json (or under $XDG_CONFIG_HOME)
+Windows: %LOCALAPPDATA%\viticci\frames\config.json
 ```
+
+`frames --json doctor` reports the exact path as `config_path`. Frames 1.8.0 and earlier used `~/.config/frames/config.json` everywhere; the file moves automatically on the first run, with one line on stderr.
 
 Config keys:
 
@@ -200,14 +204,17 @@ Asset resolution order:
 1. `--assets`
 2. `FRAMES_ASSETS`
 3. `assets_path` from config
-4. macOS default: `~/Library/Mobile Documents/iCloud~is~workflow~my~workflows/Documents/Frames`
-5. macOS fallback if valid: `~/Library/Application Support/frames/assets`
-6. On non-macOS platforms, the standard per-platform app-data directory is the default
+4. Cache directory, the download target (`assets_source` is `default`): `~/Library/Caches/frames/assets` on macOS, `~/.cache/frames/assets` on Linux, `%LOCALAPPDATA%\viticci\frames\Cache\assets` on Windows
+5. macOS only, if valid (`shortcuts`): the Apple Frames shortcut's folder, `~/Library/Mobile Documents/iCloud~is~workflow~my~workflows/Documents/Frames`. Read in place; never written, moved, or deleted
+6. If valid (`legacy`): the default of Frames 1.8.0 and earlier, `~/Library/Application Support/frames/assets`, `~/.local/share/frames/assets`, or `%LOCALAPPDATA%\frames\assets`
+
+The cache directory can be emptied by cleanup tools. If assets go missing, run `frames setup` in a terminal to download them again.
 
 Setup behavior:
 
 - `frames setup` downloads the current asset archive from `https://cdn.macstories.net/images/uploads/2026/11/18/appleframes431-1795036082113-06f3c2ecbf.zip` (AppleFrames431.zip, 55,029,373 bytes, SHA-256 `97c0009a9c0de1bd635bae74f2906d3036eadfe4cededc4bef27ab9894a5ad08`), pack version 4.3.1. It is the same pack the Apple Frames shortcut uses and covers iPhone 18 Pro, 18 Pro Max, iPhone Duo and its Book and Laptop poses, MacBook Pro with PROLED XDR Display, iPad mini (A20 Pro), Apple Watch Ultra 4, and Apple HomeView. It has 319 PNGs. Device frames are cropped to the device so canvases carry no empty border. If `frames doctor` notes that the pack predates one of these devices or poses, re-run `frames setup` to update it.
 - `frames setup /path/to/Frames` points the CLI at an existing asset folder instead of downloading.
+- `frames setup --migrate` moves a pack from the `legacy` location to the cache directory without prompting and updates `assets_path`. In a terminal it then asks before deleting each leftover from an older version; without one it only lists them. `frames --json doctor` lists leftovers as `legacy_leftovers`. Interactive runs offer the move once; scripts and `--json` runs are never asked.
 - `--assets` and `setup PATH` take a local folder, not a URL or ZIP file. The separate `Frames-Duo-Experimental` pack from 1.4.1 is superseded; switch users to the standard pack with `frames setup`.
 - The asset folder must contain `NewFrames.json`, `version.txt`, and the frame/mask PNGs.
 - Setup checks `ffmpeg`/`ffprobe` for video framing and can install ffmpeg through Homebrew on macOS when run interactively.

@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased
+
+Frames now finds its config and cache folders with [platformdirs](https://platformdirs.readthedocs.io/) in place of hand-written paths. Existing setups keep working; see the upgrade notes below.
+
+### New requirement
+
+- Frames needs the `platformdirs` package. If you cloned the repo or downloaded the script, run `pip3 install platformdirs` after updating. `uv tool upgrade frames-cli` and `pipx upgrade frames-cli` install it for you.
+
+### New locations
+
+| | Config file | Downloaded assets |
+| --- | --- | --- |
+| macOS | `~/Library/Application Support/frames/config.json` | `~/Library/Caches/frames/assets` |
+| Linux | `~/.config/frames/config.json` (or under `$XDG_CONFIG_HOME`) | `~/.cache/frames/assets` (or under `$XDG_CACHE_HOME`) |
+| Windows | `%LOCALAPPDATA%\viticci\frames\config.json` | `%LOCALAPPDATA%\viticci\frames\Cache\assets` |
+
+- `frames setup` downloads the pack to the cache folder on every system. On macOS it no longer downloads into the Apple Frames shortcut's iCloud folder.
+- Frames still reads the shortcut's iCloud folder in place when the cache folder has no pack. It never writes to, moves, or deletes that folder.
+- Cleanup tools can empty the cache folder. Run `frames setup` to download the pack again.
+- Assets resolve in this order: `--assets`, `FRAMES_ASSETS`, `assets_path` in config, the cache folder, the shortcut's iCloud folder (macOS), then the default folder of earlier versions.
+
+### Upgrading
+
+- Config moves from `~/.config/frames/config.json` to the new location on the first run, with one line on stderr. If the new location cannot be written, Frames keeps using the old file.
+- A saved `assets_path` is honored as before, so packs in the shortcut's iCloud folder or a folder you chose stay where they are.
+- A pack in the old app data folder (`~/Library/Application Support/frames/assets`, `~/.local/share/frames/assets`, or `%LOCALAPPDATA%\frames\assets`) keeps working. In a terminal, Frames asks once whether to move it to the cache folder. Scripts and `--json` runs are never asked.
+- `frames setup --migrate` moves that pack without asking, then offers to delete files an older version left behind. It asks before each deletion and only lists them when there is no terminal.
+
+### For scripts and agents
+
+- `frames doctor --json` adds `legacy_leftovers`, a list of leftover paths.
+- `assets_source` reports `shortcuts` for the shortcut's iCloud folder (was `default` on macOS) and `legacy` for the old app data folder (was `app-data`). `default` now means the cache folder.
+- The undocumented `FRAMES_DATA_HOME` variable no longer changes where assets are stored. It is only used to find a pack an earlier version put there.
+
 ## 1.8.0 — 2026-11-18
 
 Frames adds Apple device bezels to screenshots and screen recordings from the command line. Version 1.8.0 adds Apple HomeView and moves to asset pack 4.3.1. Run `frames setup` after updating to download it.
