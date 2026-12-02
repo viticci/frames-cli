@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import plistlib
 import shutil
 import subprocess
@@ -11,8 +12,9 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import HOST_APP_NAME, HOST_LABEL, VERSION, host_client, launch_agents
-from .doctor import FOLDER_NAMES, report
+from . import HOST_APP_NAME, HOST_LABEL, VERSION, host_client, launch_agents, release
+from .doctor import FOLDER_NAMES, _engine_doctor, report
+from .launcher import quote
 from .output import emit_error, emit_json
 from .paths import (
     ensure_private_dir,
@@ -42,11 +44,15 @@ def register_host_command(sub: argparse._SubParsersAction, engine_path: Path) ->
         added.add_argument("--no-color", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
         return added
 
-    install = action("install", "Install the host from a build and start it at login")
-    install.add_argument("--app", type=Path, default=engine_path.parent / "build" / HOST_APP_NAME,
-                         help="The built app (default: build/Frames Capability Host.app in this checkout)")
+    install = action("install", "Install the notarized host from the latest release and start it at login")
+    install.add_argument("--app", type=Path,
+                         help="Install this build instead, such as build/Frames Capability Host.app "
+                              "from scripts/build_capability_host.sh")
     install.add_argument("--no-permissions", action="store_true",
                          help="Do not ask for folder access after installing")
+    # Install Frames (the app in the disk image) adds the asset pack, the
+    # `frames` command, and the AI apps after the host.
+    install.add_argument("--guided", action="store_true", help=argparse.SUPPRESS)
     action("status", "Show the host, its folder permissions, and the engine")
     permissions = action("permissions", "Ask macOS for the host's folder access (shows prompts)")
     permissions.add_argument("folders", nargs="*", metavar="FOLDER",
@@ -60,7 +66,9 @@ def dispatch(args: argparse.Namespace) -> int:
     action = getattr(args, "host_action", None) or "status"
     try:
         if action == "install":
-            return run_install(args.app, ask=not args.no_permissions, json_mode=json_mode)
+            if args.app is None:
+                return release.install_latest(ask=not args.no_permissions, json_mode=json_mode)
+            return run_install(args.app, ask=not args.no_permissions, guided=args.guided, json_mode=json_mode)
         if action == "status":
             return run_status(json_mode)
         if action == "permissions":
@@ -114,10 +122,11 @@ def _wait_for_host(timeout: float = 15.0) -> dict[str, Any]:
     raise host_client.HostUnavailable(f"it did not start within {timeout:g} seconds: {last}")
 
 
-def run_install(source: Path, *, ask: bool, json_mode: bool) -> int:
+def run_install(source: Path, *, ask: bool, json_mode: bool, guided: bool = False) -> int:
     source = source.expanduser().resolve()
     if not (source / "Contents" / "Info.plist").is_file():
-        raise OSError(f"No built app at {source}. Build it with scripts/build_capability_host.sh.")
+        raise OSError(f"No built app at {source}. Build it with scripts/build_capability_host.sh, "
+                      "or run `frames host install` without --app for the notarized release.")
     _verify_signature(source)
     target = host_app_path()
     launch_agents.bootout(HOST_LABEL)
@@ -128,7 +137,17 @@ def run_install(source: Path, *, ask: bool, json_mode: bool) -> int:
     if source != target:
         staged = target.with_name(f".{target.name}.installing")
         shutil.rmtree(staged, ignore_errors=True)
-        subprocess.run(["/usr/bin/ditto", str(source), str(staged)], check=True, timeout=300)
+        # A downloaded release is quarantined, and launchd cannot show the
+        # first-launch dialog for a background app. Drop the flag only once the
+        # copy has passed the publisher and Gatekeeper checks.
+        try:
+            release.verify(source)
+            copy = ["/usr/bin/ditto", "--noqtn"]
+        except release.ReleaseError:
+            copy = ["/usr/bin/ditto"]
+        subprocess.run([*copy, str(source), str(staged)], check=True, timeout=300)
+        # The disk image hides the host so Finder shows only Install Frames.
+        subprocess.run(["/usr/bin/chflags", "nohidden", str(staged)], check=True, timeout=30)
         if target.exists():
             shutil.rmtree(target)
         staged.rename(target)
@@ -144,7 +163,11 @@ def run_install(source: Path, *, ask: bool, json_mode: bool) -> int:
     if not payload["ok"]:
         payload["error"] = f"The host reports version {ping.get('version')}, but this frames is {VERSION}."
     if ask and payload["ok"]:
-        payload["folders"] = _request(list(FOLDERS))
+        try:
+            payload["folders"] = _request(list(FOLDERS))
+        except (host_client.HostUnavailable, host_client.HostError) as error:
+            # An unanswered prompt should not cost the person the rest of the setup.
+            payload["foldersError"] = f"Folder access was not answered ({error}). Later: `frames host permissions`."
     if json_mode:
         emit_json(payload)
     else:
@@ -152,8 +175,98 @@ def run_install(source: Path, *, ask: bool, json_mode: bool) -> int:
         if payload.get("error"):
             print(payload["error"], file=sys.stderr)
         _print_folders(payload.get("folders"))
-        print("Next: `frames mcp install` connects your AI apps.")
+        if payload.get("foldersError"):
+            print(payload["foldersError"])
+        if guided and payload["ok"]:
+            _guided()
+        elif payload["ok"]:
+            print("Next: `frames mcp install` connects your AI apps.")
     return 0 if payload["ok"] else 1
+
+
+def _ask(question: str) -> bool:
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        return False
+    try:
+        return input(question).strip().lower() in ("", "y", "yes")
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return False
+
+
+def _guided() -> None:
+    """The rest of Install Frames: the asset pack, the `frames` command, and the AI apps."""
+    launcher = host_app_path() / "Contents" / "Resources" / "bin" / "frames"
+    print()
+    # The host checks the assets, so Terminal never reads the iCloud folder they may be in.
+    engine = _engine_doctor()
+    version = engine.get("assets_version") if isinstance(engine, dict) else None
+    assets = isinstance(version, int) and version >= 4 and bool(engine.get("frame_pngs"))
+    if assets:
+        print("Device frames: ready.")
+    else:
+        # Application Support, not the Shortcuts folder in iCloud Drive: this
+        # runs in Terminal, which should never need iCloud Drive access.
+        env = {**os.environ, "FRAMES_ASSETS": str(support_dir() / "assets")}
+        assets = subprocess.run([str(launcher), "setup"], env=env, check=False).returncode == 0
+    print(add_command(launcher))
+    _connect_apps()
+    print()
+    if assets:
+        print("Frames is ready. Ask your AI app to frame your latest screenshot.")
+    else:
+        print("Frames needs its device frames before it can frame anything. Run `frames setup`.")
+
+
+COMMAND_MARK = "# Added by Install Frames"
+
+
+def add_command(launcher: Path) -> str:
+    """Put `frames` in ~/.local/bin, unless this Mac already has a `frames` command."""
+    target = Path.home() / ".local" / "bin" / "frames"
+    try:
+        ours = COMMAND_MARK in target.read_text(errors="replace")
+    except OSError:
+        ours = False
+    found = shutil.which("frames")
+    if found and Path(found) != target:
+        return f"Your `frames` command stays at {found}. AI apps use the one inside Frames Capability Host."
+    if (target.exists() or target.is_symlink()) and not ours:
+        return f"{target} already exists, so Install Frames left it alone."
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(f'#!/bin/sh\n{COMMAND_MARK}: Frames, on Frames Capability Host\'s own Python.\n'
+                      f'exec {quote(str(launcher))} "$@"\n')
+    target.chmod(0o755)
+    message = f"Added the `frames` command at {target}."
+    if str(target.parent) not in os.environ.get("PATH", "").split(os.pathsep):
+        message += (" To use it, add that folder to your PATH: "
+                    "echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> ~/.zprofile")
+    return message
+
+
+def _connect_apps() -> None:
+    from .installers import CLIENT_LABELS, configured_ids, detected_ids, install_client
+
+    detected = detected_ids()
+    if not detected:
+        print("No AI app found. After you install one, run `frames mcp install`.")
+        return
+    configured = set(configured_ids())
+    for client in detected:
+        if client in configured:
+            print(f"{CLIENT_LABELS[client]}: already connected.")
+    missing = [client for client in detected if client not in configured]
+    if not missing:
+        return
+    names = ", ".join(CLIENT_LABELS[client] for client in missing)
+    if not _ask(f"Connect Frames to {names}? [Y/n] "):
+        print("Skipped. Later: `frames mcp install`.")
+        return
+    for client in missing:
+        result = install_client(client)
+        print(f"{CLIENT_LABELS[client]}: {'connected' if result.get('ok') else result.get('error') or 'failed'}")
+    if "claude-desktop" in missing:
+        print("Quit and reopen Claude Desktop to use Frames there.")
 
 
 def _request(folders: list[str]) -> dict[str, Any]:

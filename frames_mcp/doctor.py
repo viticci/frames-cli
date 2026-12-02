@@ -38,7 +38,7 @@ def report(*, run_engine: bool = True) -> dict[str, Any]:
         checks.append(_check(
             "host matches this frames", engine_version == VERSION,
             f"host engine {engine_version}, this frames {VERSION}",
-            "Rebuild and reinstall the host: `scripts/build_capability_host.sh`, then `frames host install`.",
+            _mismatch_fix(str(engine_version)),
         ))
         checks.append(_check("ffmpeg", bool(status.get("ffmpeg") and status.get("ffprobe")),
                              str(status.get("ffmpeg") or "not found"),
@@ -69,6 +69,21 @@ def report(*, run_engine: bool = True) -> dict[str, Any]:
         "host": status,
         "engine": engine_report,
     }
+
+
+def _version_key(version: str) -> tuple[int, ...]:
+    try:
+        return tuple(int(part) for part in version.split("."))
+    except ValueError:
+        return ()
+
+
+def _mismatch_fix(host_version: str) -> str:
+    if _version_key(host_version) > _version_key(VERSION):
+        return ("This frames is older than the host. Update it: `uv tool upgrade frames-cli`, "
+                "`pipx upgrade frames-cli`, or `git pull` in your clone.")
+    return ("Run `frames host install` for the latest release. From a clone, build your own instead: "
+            "`scripts/build_capability_host.sh`, then `frames host install --app \"build/Frames Capability Host.app\"`.")
 
 
 def _engine_doctor() -> Any:

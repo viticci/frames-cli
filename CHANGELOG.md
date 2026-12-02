@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.0.1 — 2026-12-03
+
+Frames 2.0.1 adds a notarized download, so you no longer need Xcode or an Apple Development certificate to use Frames in AI apps.
+
+- **Download Frames-arm64.dmg, open it, and open Install Frames.** Terminal then:
+  - installs Frames Capability Host and asks macOS for folder access;
+  - downloads the device frames if this Mac doesn't have them;
+  - adds the `frames` command to `~/.local/bin`, unless you already have one;
+  - offers to connect Claude Code, Claude Desktop, Codex, and Cursor.
+
+  The apps and the disk image are signed with the MacStories Developer ID and notarized by Apple. Needs a Mac with Apple silicon and macOS 15 or later.
+- **`frames host install` now downloads the notarized release.** It checks the release's Developer ID and Gatekeeper before running anything in it. To install your own build, pass it: `frames host install --app "build/Frames Capability Host.app"`.
+- **If you built the host yourself for 2.0.0,** macOS asks for folder access once more after you switch to the release, because the release has a different signature.
+- **`frames host status` tells you which side to update** when the host and your `frames` command are different versions.
+- **`scripts/build_release.sh`** builds, notarizes, and staples the disk image.
+
 ## 2.0.0 — 2026-12-02
 
 ![Frames 2.0: ask your AI app to frame your screenshots](https://cdn.macstories.net/images/uploads/2026/12/02/shortcut-upload-1796227834405-62bb9301ea.png)

@@ -58,7 +58,7 @@ includes `"protocol": 1` so the client can say which side is stale.
 
 ### `ping`
 
-`{"ok": true, "version": "2.0.0", "protocol": 1, "pid": 123}`
+`{"ok": true, "version": "2.0.1", "protocol": 1, "pid": 123}`
 
 ### `status`
 
@@ -67,12 +67,12 @@ Never shows a macOS prompt.
 ```json
 {
   "ok": true,
-  "version": "2.0.0",
+  "version": "2.0.1",
   "protocol": 1,
   "pid": 123,
   "bundlePath": "/Users/me/Applications/Frames Capability Host.app",
   "engine": {"python": "…/python3", "frames": "…/frames", "runner": "…/runner.py",
-             "version": "2.0.0", "ok": true},
+             "version": "2.0.1", "ok": true},
   "ffmpeg": "/opt/homebrew/bin/ffmpeg",
   "ffprobe": "/opt/homebrew/bin/ffprobe",
   "folders": {
