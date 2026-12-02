@@ -39,6 +39,7 @@ def register_host_command(sub: argparse._SubParsersAction, engine_path: Path) ->
         added = actions.add_parser(name, help=summary, description=summary + ".")
         # SUPPRESS keeps a `--json` given before the action from being reset.
         added.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help="JSON on stdout")
+        added.add_argument("--no-color", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
         return added
 
     install = action("install", "Install the host from a build and start it at login")
