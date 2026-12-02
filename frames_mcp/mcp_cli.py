@@ -39,8 +39,9 @@ def register_mcp_command(sub: argparse._SubParsersAction) -> argparse.ArgumentPa
 
     def action(name: str, summary: str, **kwargs: object) -> argparse.ArgumentParser:
         added = actions.add_parser(name, help=summary, description=summary + ".", **kwargs)
-        added.add_argument("--json", action="store_true", help="JSON on stdout")
-        added.add_argument("--no-color", action="store_true", help=argparse.SUPPRESS)
+        # SUPPRESS keeps a `--json` given before the action from being reset.
+        added.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help="JSON on stdout")
+        added.add_argument("--no-color", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
         return added
 
     install = action("install", "Connect Frames to AI apps")

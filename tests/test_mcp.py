@@ -298,6 +298,23 @@ class MCPTests(unittest.TestCase):
         self.assertIn("Unlock your login Keychain", text)
         self.assertNotIn("repair", text)
 
+    def test_rotating_replaces_a_token_missing_from_the_keychain(self):
+        import tempfile
+        from unittest import mock
+        from frames_mcp import http_transport
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "mcp-http.json"
+            path.write_text(json.dumps({"host": "127.0.0.1", "port": 7368, "version": 2, "tokenStorage": "keychain"}))
+            saved = {}
+            with mock.patch.object(http_transport.credentials, "read", return_value=None), \
+                 mock.patch.object(http_transport.credentials, "write", side_effect=lambda _, token: saved.update(token=token)):
+                with self.assertRaises(http_transport.credentials.CredentialError):
+                    http_transport.ensure_http_config(path=path)
+                config = http_transport.rotate_http_token(path=path)
+            self.assertEqual(saved["token"], config["token"])
+            self.assertIn("frames mcp token --rotate", http_transport.MISSING_TOKEN)
+
     def test_skill_is_served_over_mcp(self):
         listed = self.request("skills/list")["result"]["skills"]
         self.assertEqual(listed[0]["uri"], "skill://frames/SKILL.md")

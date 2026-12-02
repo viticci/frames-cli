@@ -32,11 +32,13 @@ def register_host_command(sub: argparse._SubParsersAction, engine_path: Path) ->
     parser = sub.add_parser("host", help="Install and check Frames Capability Host",
                             description="Frames Capability Host holds folder permissions for Frames and runs its jobs.")
     parser.add_argument("--json", action="store_true", help="JSON on stdout")
+    parser.add_argument("--no-color", action="store_true", help=argparse.SUPPRESS)
     actions = parser.add_subparsers(dest="host_action", metavar="ACTION", title="actions")
 
     def action(name: str, summary: str) -> argparse.ArgumentParser:
         added = actions.add_parser(name, help=summary, description=summary + ".")
-        added.add_argument("--json", action="store_true", help="JSON on stdout")
+        # SUPPRESS keeps a `--json` given before the action from being reset.
+        added.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help="JSON on stdout")
         return added
 
     install = action("install", "Install the host from a build and start it at login")

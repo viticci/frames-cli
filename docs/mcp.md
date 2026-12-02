@@ -106,7 +106,7 @@ path form only.
 
 - **On this Mac (stdio):** files travel inline, base64 in the call, up to
   48 MiB per call.
-- **Over Tailscale (HTTP):** files up to 3 MiB can go inline. Larger ones,
+- **Over Tailscale (HTTP):** files up to 4 MiB can go inline. Larger ones,
   such as screen recordings up to 4 GiB, upload out of band. The call
   returns `upload_required` with one target per file. The app PUTs each file
   there with its usual token and calls again with the `requestState` it got.

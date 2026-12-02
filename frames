@@ -4162,8 +4162,12 @@ def main():
     known_cmds = {"frame", "video", "video-info", "list", "list-colors", "colors", "info", "recent", "setup", "doctor", "-h", "--help", "--version"}
     argv = sys.argv[1:]
     # `frames mcp ...` and `frames host ...` live in the frames_mcp package.
-    if argv and argv[0] in ("mcp", "host"):
-        sys.exit(_run_service_command(argv))
+    # Global flags given first (`frames --json mcp status`) move after the command name.
+    lead = 0
+    while lead < len(argv) and argv[lead] in ("--json", "--no-color"):
+        lead += 1
+    if lead < len(argv) and argv[lead] in ("mcp", "host"):
+        sys.exit(_run_service_command([argv[lead], *argv[:lead], *argv[lead + 1:]]))
     if argv:
         global_flags = {"-h", "--help", "--version", "--no-color", "--json", "-v", "--verbose"}
         insert_at = 0

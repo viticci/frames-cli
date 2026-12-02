@@ -562,13 +562,19 @@ def _save_http_config(config: dict[str, Any], path: Path | None = None) -> Path:
     return path
 
 
+MISSING_TOKEN = ("The endpoint token is missing from Keychain. Run `frames mcp token --rotate` to make a new one, "
+                 "then give it to your other devices.")
+
+
 def ensure_http_config(*, port: int | None = None, path: Path | None = None) -> dict[str, Any]:
     path = path or http_config_path()
     with _config_lock(path):
         return _ensure_http_config(port=port, path=path)
 
 
-def _ensure_http_config(*, port: int | None = None, path: Path) -> dict[str, Any]:
+def _ensure_http_config(*, port: int | None = None, path: Path, replacing_token: bool = False) -> dict[str, Any]:
+    """The endpoint config with its token. `replacing_token` lets a rotation go ahead
+    when the Keychain no longer has the old token; nothing else makes a token silently."""
     if port is not None and (type(port) is not int or not 1 <= port <= 65535):
         raise credentials.CredentialError("The endpoint port must be from 1 to 65535.")
     path = path or http_config_path()
@@ -579,9 +585,10 @@ def _ensure_http_config(*, port: int | None = None, path: Path) -> dict[str, Any
                   "createdAt": datetime.now().isoformat(timespec="seconds")}
     elif "token" not in config:
         token = credentials.read(path)
-        if not token:
-            raise credentials.CredentialError("The endpoint token is missing from Keychain. Restore the Keychain item before continuing.")
-        config["token"] = token
+        if token:
+            config["token"] = token
+        elif not replacing_token:
+            raise credentials.CredentialError(MISSING_TOKEN)
     if port is not None:
         config["port"] = port
     config.setdefault("host", "127.0.0.1")
@@ -593,7 +600,7 @@ def _ensure_http_config(*, port: int | None = None, path: Path) -> dict[str, Any
 def rotate_http_token(path: Path | None = None) -> dict[str, Any]:
     path = path or http_config_path()
     with _config_lock(path):
-        config = _ensure_http_config(path=path)
+        config = _ensure_http_config(path=path, replacing_token=True)
         config["token"] = secrets.token_urlsafe(32)
         config["rotatedAt"] = datetime.now().isoformat(timespec="seconds")
         _save_http_config(config, path)
@@ -622,8 +629,7 @@ def http_health(config: dict[str, Any], *, timeout: float = 2.0) -> dict[str, An
     except credentials.CredentialError as exc:
         return {"ok": False, "url": base, "unchecked": True, "error": str(exc)}
     if not token:
-        return {"ok": False, "url": base, "unchecked": True,
-                "error": "The endpoint token is missing from Keychain. Run `frames mcp install --client tailscale` to make a new one."}
+        return {"ok": False, "url": base, "unchecked": True, "error": MISSING_TOKEN}
     nonce = secrets.token_hex(16)
     try:
         with urllib.request.urlopen(f"{base}?nonce={nonce}", timeout=timeout) as response:  # noqa: S310

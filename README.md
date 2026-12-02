@@ -9,7 +9,7 @@ Frame device screenshots and screen recordings with Apple product bezels from th
 ## Installation
 
 ### Requirements
-- Python 3.8+
+- Python 3.9+
 - Pillow (Python imaging library)
 - ffmpeg 5.1+ and ffprobe 5.1+ for video framing (`frames setup` checks this and can install ffmpeg with Homebrew on macOS)
 
