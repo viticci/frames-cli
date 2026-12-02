@@ -5,12 +5,14 @@ description: Frame screenshots and screen recordings with the `frames` CLI. Use 
 
 # Apple Frames CLI
 
-`frames` 1.8.0 is a single-file Python CLI that applies Apple device bezels to screenshots and videos, auto-detects devices from input dimensions, applies masks when needed, and can merge multiple framed results. Video support uses external `ffmpeg` 5.1+ and `ffprobe` 5.1+ with no extra Python media stack.
+`frames` 2.0.0 is a single-file Python CLI that applies Apple device bezels to screenshots and videos, auto-detects devices from input dimensions, applies masks when needed, and can merge multiple framed results. Video support uses external `ffmpeg` 5.1+ and `ffprobe` 5.1+ with no extra Python media stack.
 
 ## What Agents Should Know
 
 - `frames` is the default command. `frames screenshot.png` and `frames frame screenshot.png` are equivalent.
-- Use `--json` for automation with `frame`, `info`, `video`, `video-info`, and `doctor`. Global flags `--json`, `--assets`, `--verbose`, and `--no-color` work before or after subcommands. `list`, `list-colors`, `colors`, and `setup` retain human-readable output.
+- Use `--json` for automation with `frame`, `info`, `video`, `video-info`, `list`, `list-colors`, `recent`, and `doctor`. Global flags `--json`, `--assets`, `--verbose`, and `--no-color` work before or after subcommands. `colors` and `setup` stay interactive.
+- `frames recent` lists the newest screenshots and recordings (the macOS screenshot folder and the Desktop, or named folders) with the device each image matches. `frames $(frames --json recent -n 1 --images | python3 -c 'import sys,json; print(json.load(sys.stdin)["items"][0]["path"])')` frames the latest screenshot.
+- When the Frames MCP tools are available (`frames_frame`, `frames_frame_video`, `frames_recent`, …), prefer them to the CLI: they run through Frames Capability Host, which holds the folder permissions. Never grant Desktop or Documents access to Terminal or an AI app to make Frames work. `frames host status` diagnoses the host; see docs/mcp.md.
 - Device support comes from the installed asset bundle, not hardcoded names in this skill. Use `frames list` and `frames list-colors` as the source of truth when exact names matter.
 - The standard asset pack covers iPhone 18 Pro, iPhone 18 Pro Max, and iPhone Duo. After updating the CLI, `frames setup` downloads it; if `frames doctor` says the pack predates these devices, run setup again. Duo capture sizes are verified in the Xcode 27.1 simulator, not on hardware; do not claim real-device verification.
 - Apple HomeView (pack 4.3.1): 1088 × 1088 screenshots (HomeView Capture app) and 1080 × 1080 QuickTime captures resolve to `HomeView` (Silver, Starlight, Rose Pink, Space Gray). `--device "HomeView Wall Mounted"` selects the wall-mounted model (Silver, Space Gray). The frames are unofficial, built from Apple Store product images.

@@ -182,6 +182,20 @@ See the [iPhone Duo guide](docs/iphone-duo.md) for capturing screenshots in the 
 
 ---
 
+## Use Frames in AI apps (MCP)
+
+Frames 2.0 includes an MCP server, so Claude Code, Claude Desktop, Codex, Cursor, and other MCP apps can frame screenshots and recordings on your Mac when you ask: "frame my last screenshot in Silver", "put these three side by side". On macOS, from a clone:
+
+```bash
+scripts/build_capability_host.sh   # build and sign Frames Capability Host
+frames host install                # install it; macOS asks once for each folder
+frames mcp install                 # connect every AI app it finds
+```
+
+**Frames Capability Host** is a small signed app that runs in the background and holds the folder permissions, so no AI app, Terminal, or Python needs access to your Desktop or Documents. It carries its own Python and Pillow. The server supports MCP 2026-07-28 with file uploads, long-running tasks, and a skill served over MCP, and still works with older MCP apps. See [docs/mcp.md](docs/mcp.md).
+
+---
+
 ## Quick Start
 
 ```bash
@@ -518,7 +532,7 @@ Use `frames list` to see exact device names.
 
 ### `--json`
 
-Output machine-readable JSON for `frame`, `video`, `info`, `video-info`, and `doctor`. The `list`, `list-colors`, `colors`, and `setup` commands keep their human-readable or interactive output even with `--json`.
+Output machine-readable JSON for `frame`, `video`, `info`, `video-info`, `list`, `list-colors`, `recent`, and `doctor`. The `colors` and `setup` commands keep their interactive output even with `--json`.
 
 The global options `--json`, `--assets`, `--verbose` (`-v`), and `--no-color` work before or after a command name. For example, `frames --json video-info recording.mp4` and `frames video-info --json recording.mp4` are equivalent.
 
@@ -575,6 +589,18 @@ Detect the device for a screenshot without framing it. Shows device name, pixel 
 ```bash
 frames info screenshot.png
 frames --json info screenshot.png
+```
+
+---
+
+### `recent`
+
+List the newest screenshots and screen recordings, newest first, with the device each image matches. It looks in the folder macOS saves screenshots to (`defaults read com.apple.screencapture location`) and on the Desktop, or in the folders you name.
+
+```bash
+frames recent
+frames recent -n 3 --images
+frames --json recent --videos ~/Movies
 ```
 
 ---
@@ -670,6 +696,8 @@ frames -c random -o ~/framed/ ~/screenshots/*.png
 frames -f ~/screenshots/*.png
 ```
 
+**MCP:** AI apps that speak MCP can use Frames' tools directly instead of the command line. See [Use Frames in AI apps](#use-frames-in-ai-apps-mcp).
+
 **Claude Code skill:** A skill file is included in `skill/SKILL.md`. Install it to `~/.claude/skills/frames-cli/SKILL.md` to give Claude Code native awareness of the CLI, its flags, and batch patterns.
 
 ---
@@ -703,6 +731,8 @@ From a repository checkout with Pillow installed, run the test suite:
 ```bash
 python3 -m unittest discover -s tests -v
 ```
+
+`tests/test_mcp.py` runs the MCP server end to end against a stand-in for Frames Capability Host and skips without the Apple Frames asset pack. The host's own tests are in Swift: `cd host && swift test`.
 
 The video rendering tests also need `ffmpeg` and `ffprobe`; they are skipped when either tool is missing. Tests create temporary inputs and assets. The optional native HEVC-alpha test also requires macOS, a working `swiftc`, and ffmpeg HEVC alpha support. It skips when prerequisites are unavailable; otherwise, failures fail the suite. It decodes exports through AVFoundation to check transparency, masks, geometry, and opaque backgrounds.
 

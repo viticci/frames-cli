@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleDisplayName</key>
+    <string>Frames Capability Host</string>
+    <key>CFBundleExecutable</key>
+    <string>Frames Capability Host</string>
+    <key>CFBundleIconFile</key>
+    <string>Frames</string>
+    <key>CFBundleIconName</key>
+    <string>Frames</string>
+    <key>CFBundleIdentifier</key>
+    <string>net.macstories.frames.capability-host</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>Frames Capability Host</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>2.0.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.graphics-design</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>15.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSDesktopFolderUsageDescription</key>
+    <string>Frames opens the screenshots and recordings on your Desktop that you ask it to frame, and saves the framed copies there.</string>
+    <key>NSDocumentsFolderUsageDescription</key>
+    <string>Frames opens the screenshots and recordings in your Documents folder that you ask it to frame, and saves the framed copies there.</string>
+    <key>NSDownloadsFolderUsageDescription</key>
+    <string>Frames opens the screenshots and recordings in your Downloads folder that you ask it to frame, and saves the framed copies there.</string>
+    <key>NSFileProviderDomainUsageDescription</key>
+    <string>Frames opens the screenshots and recordings in iCloud Drive that you ask it to frame, and saves the framed copies there.</string>
+    <key>NSNetworkVolumesUsageDescription</key>
+    <string>Frames opens the screenshots and recordings on network drives that you ask it to frame, and saves the framed copies there.</string>
+    <key>NSRemovableVolumesUsageDescription</key>
+    <string>Frames opens the screenshots and recordings on external drives that you ask it to frame, and saves the framed copies there.</string>
+</dict>
+</plist>

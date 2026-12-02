@@ -7,13 +7,16 @@ name = "frames-cli"
 dynamic = ["version"]
 description = "Frame screenshots and screen recordings with Apple product bezels"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.9"
 dependencies = ["Pillow"]
 
 [project.urls]
 Repository = "https://github.com/viticci/frames-cli"
 
 [tool.setuptools]
-packages = []
+packages = ["frames_mcp"]
 # Install the standalone executable used by the direct-download instructions.
 script-files = ["frames"]
+
+[tool.setuptools.package-data]
+frames_mcp = ["skills/*/SKILL.md"]
