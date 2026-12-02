@@ -127,6 +127,19 @@ class ConfigTests(unittest.TestCase):
         guided.assert_called_once_with()
         self.assertFalse(self.config_file.exists())
 
+    def test_guided_setup_downloads_into_frames_assets(self):
+        # Install Frames sets FRAMES_ASSETS, so Terminal never writes into iCloud Drive.
+        chosen = self.root / "Application Support" / "frames" / "assets"
+        with ExitStack() as stack:
+            stack.enter_context(mock.patch.dict(os.environ, {"FRAMES_ASSETS": str(chosen)}))
+            stack.enter_context(mock.patch("builtins.input", return_value=""))
+            stack.enter_context(mock.patch.object(frames, "offer_video_tools_setup"))
+            stack.enter_context(redirect_stdout(io.StringIO()))
+            download = stack.enter_context(mock.patch.object(frames, "download_assets", return_value=True))
+            self.assertTrue(frames.guided_setup())
+        download.assert_called_once_with(chosen)
+        self.assertEqual(json.loads(self.config_file.read_text(encoding="utf-8"))["assets_path"], str(chosen))
+
     def test_bare_command_reports_invalid_config_without_traceback(self):
         config_file = self.root / ".config" / "frames" / "config.json"
         config_file.parent.mkdir(parents=True)

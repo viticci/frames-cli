@@ -35,7 +35,7 @@ except ImportError:
 
 warnings.simplefilter("error", Image.DecompressionBombWarning)
 
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 APP_NAME = "frames"
 HOME = Path.home()
 CONFIG_DIR = HOME / ".config" / "frames"
@@ -400,8 +400,11 @@ def download_assets(dest_dir):
 
 def guided_setup(reason=None):
     """Interactive guided setup — download and install Apple Frames 4 assets.
-    Returns True on success, False if cancelled or failed."""
-    default_path = get_default_assets_dir()
+    Returns True on success, False if cancelled or failed.
+    FRAMES_ASSETS picks the folder. Install Frames points it at Application
+    Support, so Terminal never writes into iCloud Drive."""
+    chosen = os.environ.get("FRAMES_ASSETS", "").strip()
+    default_path = _expand_path(chosen) if chosen else get_default_assets_dir()
     short_default = str(default_path).replace(str(HOME), "~")
 
     print()

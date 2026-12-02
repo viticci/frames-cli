@@ -35,25 +35,48 @@ protocol and job folders.
 
 ## Set up
 
-On macOS, from a clone of this repository:
+Download [Frames-arm64.dmg](https://github.com/viticci/frames-cli/releases/latest/download/Frames-arm64.dmg)
+from the [latest release](https://github.com/viticci/frames-cli/releases/latest),
+open it, and open **Install Frames**. It needs a Mac with Apple silicon and
+macOS 15 or later. Terminal opens and, in order:
+
+1. Copies Frames Capability Host to `~/Applications`, adds the LaunchAgent
+   `net.macstories.frames.capability-host`, and starts it.
+2. Asks macOS for each folder. Choose **Allow** in each prompt.
+3. Downloads the Apple Frames asset pack (about 55 MB) if this Mac doesn't
+   have it.
+4. Adds the `frames` command to `~/.local/bin`, unless you already have one.
+5. Offers to connect the AI apps it finds: Claude Code, Claude Desktop,
+   Codex, and Cursor.
+
+Restart Claude Desktop afterwards; other apps pick Frames up in a new
+session. The app and the disk image are signed with the MacStories Developer
+ID and notarized by Apple. Before it runs anything, the installer checks that
+signature.
+
+Already have `frames` 2.0.1 or later from a clone, uv, or pipx?
+`frames host install` downloads the same release, checks it the same way, and installs the host. Then
+`frames mcp install` connects your AI apps.
+
+### Build it yourself
+
+From a clone, with Xcode:
 
 ```bash
-scripts/build_capability_host.sh     # builds and signs build/Frames Capability Host.app
-frames host install                  # installs it, starts it, asks macOS for folder access
-frames mcp install                   # connects every AI app it finds
+scripts/build_capability_host.sh                         # builds and signs build/Frames Capability Host.app
+frames host install --app "build/Frames Capability Host.app"
+frames mcp install
 ```
-
-`frames host install` copies the app to `~/Applications`, adds the
-LaunchAgent `net.macstories.frames.capability-host`, and then asks for each
-folder. Choose **Allow** in each macOS prompt. Restart Claude Desktop after
-`frames mcp install`; other apps pick Frames up in a new session.
 
 The build signs the app with your first Apple Development identity, or with
 `FRAMES_CODESIGN_IDENTITY`. Keep using the same identity: macOS ties the
-folder permissions to it.
+folder permissions to it, so switching between your own build and the
+release asks for folder access again. `scripts/build_release.sh` makes the
+notarized disk image (MacStories' Developer ID only).
 
 | Command | What it does |
 | --- | --- |
+| `frames host install [--app APP]` | Installs the notarized host from the latest release, or a build of your own |
 | `frames host status` | Checks the host, its folder access, the asset pack, and ffmpeg, with a fix for each problem |
 | `frames host permissions [desktop documents downloads icloud]` | Asks macOS again for folder access (shows prompts) |
 | `frames host restart` | Restarts the host, for example after changing a permission in System Settings |
@@ -65,7 +88,7 @@ folder permissions to it.
 
 Rebuild and reinstall the host after changing the `frames` script or
 `frames_mcp`: the host carries its own copy. `frames host status` says when
-the host and your `frames` differ.
+the host and your `frames` differ, and which one to update.
 
 ## Tools
 
@@ -174,7 +197,7 @@ Funnel would make port 443 public, and keeps its token in Keychain.
 | A folder shows `denied` | System Settings > Privacy & Security > Files & Folders > Frames Capability Host, turn the folder on, then `frames host restart` |
 | A job waits a long time the first time | macOS may be showing a permission prompt on the Mac. Answer it, or run `frames host permissions` first |
 | "Assets not found" | `frames setup` |
-| "host engine 2.0.0, this frames 2.x" | Rebuild and reinstall the host |
+| "host engine 2.0.1, this frames 2.x" | Follow the fix `frames host status` prints: update `frames`, or reinstall the host |
 
 Never grant Desktop, Documents, or Downloads access to Terminal, Python, or
 an AI app to make Frames work. The host is the only thing that needs it.

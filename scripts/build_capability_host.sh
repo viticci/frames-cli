@@ -121,9 +121,11 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Engine"
 cp "$BIN" "$APP/Contents/MacOS/Frames Capability Host"
 cp "$HOST/Info.plist" "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
+# 3>&-: actool's daemon (ibtoold) outlives it, and holding our stdout made
+# callers that capture the app path wait for the daemon to quit.
 xcrun actool "$HOST/Frames.icon" --compile "$APP/Contents/Resources" \
     --platform macosx --minimum-deployment-target 15.0 --app-icon Frames \
-    --output-partial-info-plist "$BUILD/icon-partial.plist" >/dev/null \
+    --output-partial-info-plist "$BUILD/icon-partial.plist" >/dev/null 3>&- \
     || fail "actool could not compile host/Frames.icon"
 [[ -f "$APP/Contents/Resources/Frames.icns" ]] || fail "actool produced no Frames.icns"
 install -m 0644 "$ROOT/frames" "$APP/Contents/Resources/Engine/frames"

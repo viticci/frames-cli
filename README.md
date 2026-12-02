@@ -184,13 +184,11 @@ See the [iPhone Duo guide](docs/iphone-duo.md) for capturing screenshots in the 
 
 ## Use Frames in AI apps (MCP)
 
-Frames 2.0 includes an MCP server, so Claude Code, Claude Desktop, Codex, Cursor, and other MCP apps can frame screenshots and recordings on your Mac when you ask: "frame my last screenshot in Silver", "put these three side by side". On macOS, from a clone:
+Frames 2.0 includes an MCP server, so Claude Code, Claude Desktop, Codex, Cursor, and other MCP apps can frame screenshots and recordings on your Mac when you ask: "frame my last screenshot in Silver", "put these three side by side".
 
-```bash
-scripts/build_capability_host.sh   # build and sign Frames Capability Host
-frames host install                # install it; macOS asks once for each folder
-frames mcp install                 # connect every AI app it finds
-```
+On a Mac with Apple silicon, download [Frames-arm64.dmg](https://github.com/viticci/frames-cli/releases/latest/download/Frames-arm64.dmg), open it, and open **Install Frames**. It installs Frames Capability Host, asks macOS for folder access, downloads the device frames if you don't have them, adds the `frames` command, and offers to connect Claude Code, Claude Desktop, Codex, and Cursor. The download is signed and notarized.
+
+Already have `frames` 2.0.1 or later from a clone, uv, or pipx? Run `frames host install` (it downloads and checks the same release), then `frames mcp install`. To build the host yourself from a clone, see [docs/mcp.md](docs/mcp.md#build-it-yourself).
 
 **Frames Capability Host** is a small signed app that runs in the background and holds the folder permissions, so no AI app, Terminal, or Python needs access to your Desktop or Documents. It carries its own Python and Pillow. The server supports MCP 2026-07-28 with file uploads, long-running tasks, and a skill served over MCP, and still works with older MCP apps. See [docs/mcp.md](docs/mcp.md).
 

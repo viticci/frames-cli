@@ -39,6 +39,6 @@ public enum FramesHost {
     public static let protocolVersion = 1
     public static let bundleIdentifier = "net.macstories.frames.capability-host"
     /// Used when the binary runs outside its bundle (tests, `swift run`).
-    public static let fallbackVersion = "2.0.0"
+    public static let fallbackVersion = "2.0.1"
     public static let maxRunningJobs = 4
 }
