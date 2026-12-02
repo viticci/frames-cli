@@ -1,0 +1,18 @@
+{
+  "version": "3.13.15",
+  "release": "20260929",
+  "series": "3.13",
+  "architectures": {
+    "arm64": {
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20260929/cpython-3.13.15%2B20260929-aarch64-apple-darwin-install_only_stripped.tar.gz",
+      "sha256": "d66c67f16148c7454b1509c32747175f7669c8b8e105b97b92a0000d66af6e6e"
+    }
+  },
+  "pillow": {
+    "version": "12.3.0",
+    "arm64": {
+      "url": "https://files.pythonhosted.org/packages/10/76/8803c13605b763d33d156c4678fc77f8443389c0c51c8aef707bb02015f4/pillow-12.3.0-cp313-cp313-macosx_11_0_arm64.whl",
+      "sha256": "d69141514cc30b774ceea5e3ed3a6635c8d8a96edf664689b890f4089111fb35"
+    }
+  }
+}

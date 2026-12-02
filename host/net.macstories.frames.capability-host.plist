@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  LaunchAgent template for Frames Capability Host. The installer replaces
+  __FRAMES_CAPABILITY_HOST__ with the app's executable
+  (".../Frames Capability Host.app/Contents/MacOS/Frames Capability Host")
+  and __FRAMES_CAPABILITY_HOST_SOCKET__ with SUPPORT/host/capability-host.sock.
+  Aqua and Interactive keep it in the logged-in session, where macOS can
+  show its folder prompts; Umask 63 (077) keeps its files private.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>net.macstories.frames.capability-host</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>__FRAMES_CAPABILITY_HOST__</string>
+        <string>--run-capability-host</string>
+        <string>--socket</string>
+        <string>__FRAMES_CAPABILITY_HOST_SOCKET__</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>LimitLoadToSessionType</key>
+    <string>Aqua</string>
+    <key>ProcessType</key>
+    <string>Interactive</string>
+    <key>Umask</key>
+    <integer>63</integer>
+    <key>StandardOutPath</key>
+    <string>/dev/null</string>
+    <key>StandardErrorPath</key>
+    <string>/dev/null</string>
+</dict>
+</plist>

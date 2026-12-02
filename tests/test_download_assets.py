@@ -55,6 +55,15 @@ class DownloadAssetsTests(unittest.TestCase):
     def _copy_zip_for_curl(self, filename, curl_path=None):
         shutil.copy2(self.zip_path, filename)
 
+    def test_zip_member_with_a_drive_letter_is_refused(self):
+        # On Windows, joining `D:/x.bat` to a folder leaves that folder.
+        bad = self.workdir / "bad.zip"
+        with zipfile.ZipFile(bad, "w") as zf:
+            zf.writestr("NewFrames.json", "{}")
+            zf.writestr("D:/Tools/x.bat", "echo")
+        with zipfile.ZipFile(bad) as zf, self.assertRaises(ValueError):
+            frames._extract_zip_to_dir(zf, self.dest_dir)
+
     def test_download_assets_uses_urllib_when_available(self):
         with mock.patch("urllib.request.urlretrieve", side_effect=self._copy_zip_for_urllib) as urlretrieve:
             ok = frames.download_assets(self.dest_dir)

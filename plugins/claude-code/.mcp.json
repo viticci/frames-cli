@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "frames": {
+      "command": "sh",
+      "args": ["-c", "exec \"${FRAMES_MCP_LAUNCHER:-$HOME/Applications/Frames Capability Host.app/Contents/Resources/bin/frames}\" mcp serve"]
+    }
+  }
+}

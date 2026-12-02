@@ -1,0 +1,11 @@
+{
+  "name": "frames",
+  "displayName": "Frames",
+  "version": "2.0.0",
+  "description": "Frame screenshots and screen recordings with Apple device bezels through Frames' local tools.",
+  "author": { "name": "Federico Viticci", "url": "https://macstories.net" },
+  "homepage": "https://github.com/viticci/frames-cli/blob/main/docs/mcp.md",
+  "repository": "https://github.com/viticci/frames-cli",
+  "license": "MIT",
+  "keywords": ["screenshots", "mockups", "macos", "productivity"]
+}

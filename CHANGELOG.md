@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.0.0 — 2026-12-02
+
+![Frames 2.0: ask your AI app to frame your screenshots](https://cdn.macstories.net/images/uploads/2026/12/02/shortcut-upload-1796227834405-62bb9301ea.png)
+
+Frames adds Apple device bezels to screenshots and screen recordings from the command line. Version 2.0.0 brings Frames to AI apps: an MCP server, and Frames Capability Host, a signed Mac app that holds the folder permissions so no AI app, Terminal, or Python needs them. It uses asset pack 4.3.1, so there is nothing new to download.
+
+### MCP server
+
+- `frames mcp serve` speaks MCP 2026-07-28 (stateless, with `server/discover`) and the older initialize-based revisions back to 2024-11-05. `frames mcp install` connects Claude Code, Claude Desktop, Codex, and Cursor; `frames mcp install tailscale` serves your other devices over Tailscale.
+- Seven tools: `frames_frame`, `frames_frame_video`, `frames_info`, `frames_video_info`, `frames_recent`, `frames_devices`, `frames_doctor`. Results include a preview, the saved path, and a link to the full file.
+- **File uploads** with the draft Files extension: apps that declare it can send files inline (up to 48 MiB on this Mac), or out of band over Tailscale (up to 4 GiB, with `upload_required` and a one-time `requestState`). Framed files come back as download targets.
+- **Long jobs** with the Tasks extension: video calls, and calls with more than six images, return a task to poll and cancel. Other apps get progress notifications.
+- **A skill over MCP**: the `frames` skill is served with the Skills extension. It covers choosing video options (size, transparency, audio, rotation) and the frames that must be picked by name.
+- The Tailscale endpoint's health check makes the server prove it holds the token, so `frames mcp status` cannot mistake another program on the port for Frames. If another program holds the port when Frames starts, Frames removes its Tailscale Serve mount until it has the port back.
+- MCP never replaces a file. A taken name gets a number: `shot_framed 2.png`.
+- A Claude Code plugin (`frames@frames`) supplies the server and the `frames` skill there, because Claude Code does not use the MCP Skills extension yet.
+
+### Frames Capability Host
+
+- A signed background app with a cute icon, started at login by the LaunchAgent `net.macstories.frames.capability-host`. macOS asks once, naming Frames Capability Host, for the Desktop, Documents, Downloads, and iCloud Drive.
+- It runs each MCP job as its own child process, so macOS credits every file access to the host. It carries its own Python 3.13 and Pillow 12.3.0, so a Homebrew Python update cannot break the MCP server.
+- `frames host install`, `status`, `permissions`, `restart`, and `uninstall`. `scripts/build_capability_host.sh` builds and signs it. [host/PROTOCOL.md](host/PROTOCOL.md) documents its socket protocol.
+
+### CLI
+
+- Install Frames as a Python tool with `uv tool install`, `pipx install`, or `pip install`; the package takes its version from the `frames` script. Thanks to [Frank Rupprecht](https://github.com/frankschlegel) ([#13](https://github.com/viticci/frames-cli/pull/13)).
+- `frames recent` lists the newest screenshots and recordings in the macOS screenshot folder and on the Desktop.
+- `frames list` and `frames list-colors` accept `--json`.
+- Video progress can go to a file (`FRAMES_PROGRESS_FILE`), which the host turns into task progress.
+- Asset pack downloads refuse an archive entry named with a drive letter (`D:/…`), which on Windows could be written outside the assets folder.
+- Requires Python 3.9 or later (was 3.8). Installing with uv or pipx now includes the MCP server.
+
 ## 1.8.0 — 2026-11-18
 
 Frames adds Apple device bezels to screenshots and screen recordings from the command line. Version 1.8.0 adds Apple HomeView and moves to asset pack 4.3.1. Run `frames setup` after updating to download it.

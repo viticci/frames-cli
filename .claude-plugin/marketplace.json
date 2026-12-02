@@ -1,0 +1,13 @@
+{
+  "name": "frames",
+  "description": "Frames for Claude Code",
+  "owner": { "name": "Federico Viticci", "url": "https://macstories.net" },
+  "plugins": [
+    {
+      "name": "frames",
+      "source": "./plugins/claude-code",
+      "description": "Frame screenshots and screen recordings with Apple device bezels through Frames' local tools.",
+      "category": "productivity"
+    }
+  ]
+}

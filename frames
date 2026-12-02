@@ -35,7 +35,7 @@ except ImportError:
 
 warnings.simplefilter("error", Image.DecompressionBombWarning)
 
-VERSION = "1.8.0"
+VERSION = "2.0.0"
 APP_NAME = "frames"
 HOME = Path.home()
 CONFIG_DIR = HOME / ".config" / "frames"
@@ -257,7 +257,9 @@ def _iter_safe_zip_members(zip_file):
             continue
 
         relative_path = PurePosixPath(relative_name)
-        if relative_path.is_absolute() or ".." in relative_path.parts:
+        # A colon covers Windows drive letters (`D:/x`), which would make
+        # the joined path leave the destination folder.
+        if relative_path.is_absolute() or ".." in relative_path.parts or ":" in relative_name:
             raise ValueError(f"Archive contains unsafe path: {filename}")
         if _zip_member_is_symlink(member):
             raise ValueError(f"Archive contains unsupported symlink: {filename}")
@@ -1892,7 +1894,37 @@ def _print_video_progress(label, current, total, done=False):
     print(f"\r{line}\033[K", end="\n" if done else "", flush=True)
 
 
-def _run_ffmpeg_with_progress(cmd, progress_label, progress_total):
+def _progress_file_reporter(path):
+    """Report ffmpeg progress as JSON lines in a file, for the Capability Host.
+
+    The host's job runner sets FRAMES_PROGRESS_FILE and turns each line into a
+    task status message. One line per update keeps a reader from seeing half
+    a record.
+    """
+    def report(label, current, total, done=False):
+        total = max(float(total), 0.001)
+        record = {"label": label, "current": min(max(float(current), 0.0), total), "total": total, "done": bool(done)}
+        try:
+            # The host made this file; a symlink planted in its place is refused.
+            descriptor = os.open(path, os.O_WRONLY | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0))
+            with os.fdopen(descriptor, "a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record) + "\n")
+        except OSError:
+            pass
+    return report
+
+
+def _progress_reporter():
+    """Where video progress goes: the host's progress file, a terminal, or nowhere."""
+    progress_file = os.environ.get("FRAMES_PROGRESS_FILE")
+    if progress_file:
+        return _progress_file_reporter(progress_file)
+    if sys.stdout.isatty():
+        return _print_video_progress
+    return None
+
+
+def _run_ffmpeg_with_progress(cmd, progress_label, progress_total, report=_print_video_progress):
     # A file keeps stderr draining while stdout delivers progress. Two pipes
     # can deadlock when ffmpeg fills stderr before writing its next update.
     with tempfile.TemporaryFile(mode="w+t") as error_log:
@@ -1903,7 +1935,7 @@ def _run_ffmpeg_with_progress(cmd, progress_label, progress_total):
             stderr=error_log,
         )
         completed = False
-        _print_video_progress(progress_label, 0.0, progress_total)
+        report(progress_label, 0.0, progress_total)
         try:
             for line in process.stdout or []:
                 line = line.strip()
@@ -1915,9 +1947,9 @@ def _run_ffmpeg_with_progress(cmd, progress_label, progress_total):
                         current = int(value) / 1_000_000
                     except ValueError:
                         continue
-                    _print_video_progress(progress_label, current, progress_total)
+                    report(progress_label, current, progress_total)
                 elif key == "progress" and value == "end":
-                    _print_video_progress(progress_label, progress_total, progress_total, done=True)
+                    report(progress_label, progress_total, progress_total, done=True)
                     completed = True
             returncode = process.wait()
             error_log.seek(0)
@@ -1935,23 +1967,25 @@ def _run_ffmpeg_with_progress(cmd, progress_label, progress_total):
                 process.stdout.close()
     if returncode == 0:
         if not completed:
-            _print_video_progress(progress_label, progress_total, progress_total, done=True)
+            report(progress_label, progress_total, progress_total, done=True)
         return subprocess.CompletedProcess(cmd, returncode, "", stderr)
-    print()
+    if report is _print_video_progress:
+        print()
     return subprocess.CompletedProcess(cmd, returncode, "", stderr)
 
 
 def _run_ffmpeg(cmd, fallback_cmd=None, progress_label=None, progress_total=None):
-    if progress_label and progress_total and sys.stdout.isatty():
-        result = _run_ffmpeg_with_progress(cmd, progress_label, progress_total)
+    report = _progress_reporter() if progress_label and progress_total else None
+    if report:
+        result = _run_ffmpeg_with_progress(cmd, progress_label, progress_total, report)
     else:
         result = subprocess.run(cmd, text=True, capture_output=True)
     if result.returncode == 0:
         return result
     if fallback_cmd is not None:
         fallback_label = f"{progress_label} (software)" if progress_label else None
-        if fallback_label and progress_total and sys.stdout.isatty():
-            fallback = _run_ffmpeg_with_progress(fallback_cmd, fallback_label, progress_total)
+        if report:
+            fallback = _run_ffmpeg_with_progress(fallback_cmd, fallback_label, progress_total, report)
         else:
             fallback = subprocess.run(fallback_cmd, text=True, capture_output=True)
         if fallback.returncode == 0:
@@ -2812,7 +2846,7 @@ def cmd_video(args):
         out_path = _video_output_path(expanded[0], args, default_name=f"merged_framed{_video_extension(args)}", multiple=False)
         try:
             source_size = sum(src.stat().st_size for src in expanded)
-            merge_label = "Framing and merging videos" if not args.json else None
+            merge_label = "Framing and merging videos" if not (args.json and sys.stdout.isatty()) else None
             merge_info = render_merged_video(items, out_path, args, progress_label=merge_label)
             merge_metrics = _video_size_metrics(expanded, out_path, source_size=source_size)
             for item in items:
@@ -2850,7 +2884,7 @@ def cmd_video(args):
     for item, out_path in zip(items, output_paths):
         try:
             source_size = item["src"].stat().st_size
-            progress_label = f"Framing {item['src'].name}" if not args.json else None
+            progress_label = f"Framing {item['src'].name}" if not (args.json and sys.stdout.isatty()) else None
             if not args.json and not sys.stdout.isatty():
                 print(f"  {C.dim('Framing')} {item['src'].name}...", end=" ", flush=True)
             render_framed_video(
@@ -3079,10 +3113,46 @@ def cmd_frame(args):
     if not args.json:
         print()
 
+def _device_catalog(device_dict):
+    """Supported devices as data: what `frames list --json` prints."""
+    devices = []
+    primaries = set()
+    for key in sorted(device_dict.keys(), key=lambda k: int(k) if k != "variants" else 0):
+        if key == "variants":
+            continue
+        entry = device_dict[key]
+        sub_entries = list(entry["overlap"].values()) if "overlap" in entry else [entry]
+        for sub in sub_entries:
+            name = sub["name"]
+            primaries.add(name)
+            devices.append({
+                "name": name,
+                "width": int(key),
+                "colors": list(FRAME_COLORS.get(name, [])) if sub.get("colors") == "yes" else [],
+                "scaled": bool(sub.get("resizeWidth") and str(sub["resizeWidth"]) != key),
+            })
+    automatic = {resolve_variant(name, device_dict)[1] for name in primaries}
+    short_names = {name: alias for alias, name in DEVICE_ALIASES.items()}
+    manual = [
+        {"name": name, "alias": short_names.get(name)}
+        for name in device_dict.get("variants", {}) if name not in automatic
+    ]
+    defaults = {}
+    for primary in FRAME_VARIANTS:
+        _, default = resolve_variant(primary, device_dict)
+        if default != primary:
+            defaults[primary] = default
+    return {"devices": devices, "manual": manual, "defaultVariants": defaults}
+
+
 def cmd_list(args):
     """List all supported devices."""
     assets_dir = Path(args.assets) if hasattr(args, 'assets') and args.assets else get_assets_dir()
     device_dict = load_json(assets_dir)
+
+    if getattr(args, "json", False):
+        print(json.dumps(_device_catalog(device_dict), indent=2))
+        return
 
     print(f"\n  {C.bold('Supported Devices')}\n")
 
@@ -3161,9 +3231,20 @@ def cmd_list_colors(args):
     matches = [(k, v) for k, v in FRAME_COLORS.items()
                if device in k.lower() or device in short_names.get(k, "").lower()]
 
+    json_mode = getattr(args, "json", False)
     if not matches:
-        print(f"{C.red('Error')}: No device matching '{args.device_name}'", file=sys.stderr)
+        if json_mode:
+            print(json.dumps({"error": f"No device matching '{args.device_name}'"}))
+        else:
+            print(f"{C.red('Error')}: No device matching '{args.device_name}'", file=sys.stderr)
         sys.exit(1)
+
+    if json_mode:
+        print(json.dumps({"devices": [
+            {"name": name, "alias": short_names.get(name), "colors": list(colors), "default": colors[0] if colors else None}
+            for name, colors in matches
+        ]}, indent=2))
+        return
 
     print()
     for name, colors in matches:
@@ -3410,6 +3491,101 @@ def cmd_setup(args):
     print()
     print(f"  {C.dim('You can now run')} {C.cyan('frames screenshot.png')} {C.dim('from anywhere.')}")
     print()
+
+def screenshot_folders():
+    """Where macOS saves screenshots and recordings, then the Desktop.
+
+    The location comes from `defaults read com.apple.screencapture location`,
+    which Screenshot.app writes when someone picks a different folder.
+    """
+    folders = []
+    if sys.platform == "darwin":
+        try:
+            location = subprocess.run(
+                ["/usr/bin/defaults", "read", "com.apple.screencapture", "location"],
+                capture_output=True, text=True, timeout=5, check=False,
+            ).stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            location = ""
+        if location:
+            folders.append(Path(location).expanduser())
+    folders.append(HOME / "Desktop")
+    unique = []
+    for folder in folders:
+        if folder not in unique:
+            unique.append(folder)
+    return unique
+
+
+def find_recent_media(folders, limit=10, kind="all"):
+    """The newest screenshots and recordings in the folders, newest first."""
+    extensions = set()
+    if kind in ("all", "images"):
+        extensions |= VALID_IMAGE_EXTS
+    if kind in ("all", "videos"):
+        extensions |= VALID_VIDEO_EXTS
+    found = {}
+    for folder in folders:
+        try:
+            entries = list(Path(folder).iterdir())
+        except OSError as error:
+            raise ValueError(f"Cannot read {folder}: {error.strerror or error}") from error
+        for entry in entries:
+            if entry.name.startswith(".") or entry.suffix.lower() not in extensions:
+                continue
+            try:
+                info = entry.stat()
+            except OSError:
+                continue
+            if stat.S_ISREG(info.st_mode):
+                found[str(entry)] = (entry, info)
+    newest = sorted(found.values(), key=lambda pair: pair[1].st_mtime, reverse=True)[:limit]
+    return [
+        {
+            "path": str(entry),
+            "name": entry.name,
+            "kind": "video" if entry.suffix.lower() in VALID_VIDEO_EXTS else "image",
+            "size": info.st_size,
+            "modified": _iso_timestamp(info.st_mtime),
+        }
+        for entry, info in newest
+    ]
+
+
+def _iso_timestamp(seconds):
+    from datetime import datetime, timezone
+    return datetime.fromtimestamp(seconds, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def cmd_recent(args):
+    """List the newest screenshots and recordings, with the device each image matches."""
+    folders = [Path(f).expanduser() for f in args.folders] if args.folders else screenshot_folders()
+    if args.limit < 1 or args.limit > 200:
+        raise ValueError("--limit must be between 1 and 200.")
+    kind = "images" if args.images else "videos" if args.videos else "all"
+    items = find_recent_media(folders, limit=args.limit, kind=kind)
+    device_dict = None
+    for item in items:
+        if item["kind"] != "image":
+            continue
+        try:
+            with Image.open(item["path"]) as img:
+                item["width"], item["height"] = img.size
+        except (OSError, UnidentifiedImageError, Image.DecompressionBombError, Image.DecompressionBombWarning):
+            continue
+        if device_dict is None:
+            device_dict = load_json(Path(args.assets))
+        _, item["device"] = detect_device_size(item["width"], item["height"], device_dict)
+    if args.json:
+        print(json.dumps({"folders": [str(f) for f in folders], "items": items, "count": len(items)}, indent=2))
+        return
+    if not items:
+        print(f"  No screenshots or recordings in {', '.join(str(f) for f in folders)}")
+        return
+    for item in items:
+        detail = item.get("device") or (f"{item['width']}×{item['height']}" if "width" in item else item["kind"])
+        print(f"  {C.dim(item['modified'])}  {item['path']}  {C.green(detail)}")
+
 
 def _gather_image_paths(paths):
     """Expand a mix of files and directories into image file paths."""
@@ -3817,7 +3993,7 @@ def build_parser():
     )
     p.add_argument("--version", action="version", version=f"frames v{VERSION}")
     p.add_argument("--no-color", action="store_true", help="Disable colored output")
-    p.add_argument("--json", action="store_true", help="Output JSON for frame, info, video, video-info, and doctor")
+    p.add_argument("--json", action="store_true", help="Output JSON for frame, info, video, video-info, list, list-colors, recent, and doctor")
     p.add_argument("--assets", default=None, help="Assets directory path")
     p.add_argument("-v", "--verbose", action="store_true", help="Verbose output")
 
@@ -3896,6 +4072,17 @@ def build_parser():
     # List command
     sub.add_parser("list", help="List supported devices")
 
+    recent_p = sub.add_parser(
+        "recent",
+        help="List the newest screenshots and recordings",
+        description="List the newest screenshots and screen recordings in the macOS screenshot folder and the Desktop, or in the folders you name.",
+    )
+    recent_p.add_argument("folders", nargs="*", help="Folders to look in (default: the screenshot folder and the Desktop)")
+    recent_p.add_argument("--limit", "-n", type=int, default=10, help="How many to list, 1-200 (default: 10)")
+    kind_group = recent_p.add_mutually_exclusive_group()
+    kind_group.add_argument("--images", action="store_true", help="Only screenshots and other images")
+    kind_group.add_argument("--videos", action="store_true", help="Only recordings and other videos")
+
     # List colors command (partial match)
     colors_p = sub.add_parser("list-colors", help="Show colors for a specific device")
     colors_p.add_argument("device_name", help="Device name (partial match)")
@@ -3950,13 +4137,37 @@ def build_parser():
 
     return p
 
+def _run_service_command(argv):
+    """Hand `frames mcp` and `frames host` to the frames_mcp package beside this script."""
+    package_root = str(Path(__file__).resolve().parent)
+    if package_root not in sys.path:
+        sys.path.insert(0, package_root)
+    try:
+        from frames_mcp.cli import main as service_main
+    except ImportError as error:
+        print(
+            f"Error: the MCP server is not installed with this copy of frames ({error}). "
+            "Install Frames from a clone or with uv or pipx; see README.md.",
+            file=sys.stderr,
+        )
+        return 1
+    return service_main(argv, engine_path=Path(__file__).resolve())
+
+
 def main():
     p = build_parser()
 
     # Pre-process argv: if the first non-flag arg isn't a known subcommand,
     # assume it's a file and inject "frame" as the subcommand
-    known_cmds = {"frame", "video", "video-info", "list", "list-colors", "colors", "info", "setup", "doctor", "-h", "--help", "--version"}
+    known_cmds = {"frame", "video", "video-info", "list", "list-colors", "colors", "info", "recent", "setup", "doctor", "-h", "--help", "--version"}
     argv = sys.argv[1:]
+    # `frames mcp ...` and `frames host ...` live in the frames_mcp package.
+    # Global flags given first (`frames --json mcp status`) move after the command name.
+    lead = 0
+    while lead < len(argv) and argv[lead] in ("--json", "--no-color"):
+        lead += 1
+    if lead < len(argv) and argv[lead] in ("mcp", "host"):
+        sys.exit(_run_service_command([argv[lead], *argv[:lead], *argv[lead + 1:]]))
     if argv:
         global_flags = {"-h", "--help", "--version", "--no-color", "--json", "-v", "--verbose"}
         insert_at = 0
@@ -4006,6 +4217,7 @@ def main():
             "list-colors": cmd_list_colors,
             "colors": cmd_colors,
             "info": cmd_info,
+            "recent": cmd_recent,
             "setup": cmd_setup,
             "doctor": cmd_doctor,
         }

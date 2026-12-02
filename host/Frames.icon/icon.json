@@ -1,0 +1,161 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:1.00000,0.78000,0.60000,1.00000",
+      "srgb:0.90980,0.44710,0.16470,1.00000"
+    ],
+    "orientation": {
+      "start": {
+        "x": 0.5,
+        "y": 0
+      },
+      "stop": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    "fill-specializations": [
+      {
+        "value": {
+          "linear-gradient": [
+            "srgb:1.00000,0.78000,0.60000,1.00000",
+            "srgb:0.90980,0.44710,0.16470,1.00000"
+          ],
+          "orientation": {
+            "start": {
+              "x": 0.5,
+              "y": 0
+            },
+            "stop": {
+              "x": 0.5,
+              "y": 1
+            }
+          }
+        }
+      },
+      {
+        "appearance": "dark",
+        "value": {
+          "linear-gradient": [
+            "srgb:0.42000,0.20000,0.08000,1.00000",
+            "srgb:0.20000,0.09000,0.04000,1.00000"
+          ],
+          "orientation": {
+            "start": {
+              "x": 0.5,
+              "y": 0
+            },
+            "stop": {
+              "x": 0.5,
+              "y": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "Face",
+      "layers": [
+        {
+          "image-name": "face.svg",
+          "name": "face",
+          "glass": false,
+          "fill-specializations": [
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:0.00000,0.00000,0.00000,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "image-name": "blush.svg",
+          "name": "blush",
+          "glass": false,
+          "opacity-specializations": [
+            {
+              "value": 0.7
+            },
+            {
+              "appearance": "tinted",
+              "value": 0.35
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "name": "Screen",
+      "layers": [
+        {
+          "image-name": "screen.svg",
+          "name": "screen",
+          "glass": false,
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "linear-gradient": [
+                  "srgb:1.00000,0.91000,0.82000,1.00000",
+                  "srgb:1.00000,0.80000,0.64000,1.00000"
+                ],
+                "orientation": {
+                  "start": {
+                    "x": 0.5,
+                    "y": 0.17
+                  },
+                  "stop": {
+                    "x": 0.5,
+                    "y": 0.83
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "name": "Device",
+      "layers": [
+        {
+          "image-name": "body.svg",
+          "name": "body",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.45
+      },
+      "specular": true,
+      "lighting": "individual",
+      "translucency": {
+        "enabled": true,
+        "value": 0.25
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}
