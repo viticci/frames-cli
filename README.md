@@ -151,6 +151,7 @@ Frames **1.5.0 or later** frames iPhone Duo screenshots and recordings with Appl
 | Input width × height | Automatic frame |
 | --- | --- |
 | 1398 × 2034 | iPhone Duo Outer Portrait |
+| 1383 × 2034 | iPhone Duo Outer Shifted Portrait (Shift Left Edge on) |
 | 2034 × 1398 | iPhone Duo Outer Landscape |
 | 2007 × 2853 | iPhone Duo Inner Portrait |
 | 2853 × 2007 | iPhone Duo Inner Landscape |
@@ -161,6 +162,8 @@ These are the sizes the Xcode 27.1 iPhone Duo simulator captures. Mockups at App
 frames -c "Star White" duo.png
 frames -d "iPhone Duo Outer Open" outer-portrait.png
 ```
+
+With Settings > Display & Brightness > Shift Left Edge on, iPhone Duo leaves a black strip along the left edge of the outer display to make room for a case, and outer portrait screenshots are 1383 × 2034. Frames **2.0.2 or later** with asset pack 4.3.2 frames them with that strip, so they line up with the device. Run `frames setup` once after updating.
 
 Frames **1.7.2 or later** with asset pack 4.2.2 also frames inner-display screenshots on a partially open iPhone Duo. Book Pose takes landscape screenshots and Laptop Pose takes portrait screenshots. Neither is selected automatically, so pick one by name:
 

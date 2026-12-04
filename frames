@@ -35,12 +35,12 @@ except ImportError:
 
 warnings.simplefilter("error", Image.DecompressionBombWarning)
 
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 APP_NAME = "frames"
 HOME = Path.home()
 CONFIG_DIR = HOME / ".config" / "frames"
 CONFIG_FILE = CONFIG_DIR / "config.json"
-ASSETS_URL = "https://cdn.macstories.net/images/uploads/2026/11/18/appleframes431-1795036082113-06f3c2ecbf.zip"
+ASSETS_URL = "https://cdn.macstories.net/images/uploads/2026/12/04/appleframes432-1796385474177-39e9252ad7.zip"
 ASSETS_MIN_VERSION = 4
 # Newest devices and poses in the standard pack, each with a frame that proves
 # it is installed; doctor suggests updating packs that lack any of them.
@@ -52,6 +52,7 @@ LATEST_PACK_FRAMES = {
     "Apple Watch Ultra 4": "Watch Ultra 4",
     "the iPhone Duo Book and Laptop poses": "iPhone Duo Inner Partially Open Portrait",
     "Apple HomeView": "HomeView",
+    "the iPhone Duo Shift Left Edge setting": "iPhone Duo Outer Shifted Portrait",
 }
 LARGE_IMAGE_WARN_DIMENSION = 20000
 LARGE_IMAGE_MAX_DIMENSION = 50000
@@ -567,6 +568,7 @@ def show_splash():
 
 FRAME_COLORS = {
     "iPhone Duo Outer Portrait":   ["Night Sky", "Star White"],
+    "iPhone Duo Outer Shifted Portrait": ["Night Sky", "Star White"],
     "iPhone Duo Outer Landscape":  ["Night Sky", "Star White"],
     "iPhone Duo Inner Portrait":   ["Night Sky", "Star White"],
     "iPhone Duo Inner Landscape":  ["Night Sky", "Star White"],
@@ -644,7 +646,10 @@ DEVICE_ALIASES = {
 
 # Devices that use another device's saved default color until they have one
 # of their own. Keys and values are names without orientation, as in config.
-COLOR_DEFAULT_PARENTS = {"iPhone Duo Inner Partially Open": "iPhone Duo Inner"}
+COLOR_DEFAULT_PARENTS = {
+    "iPhone Duo Inner Partially Open": "iPhone Duo Inner",
+    "iPhone Duo Outer Shifted": "iPhone Duo Outer",
+}
 
 # Width keys the published NewFrames.json lacks even though the frame PNG ships.
 # The pack's own entry wins if a later release adds one.

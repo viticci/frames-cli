@@ -72,7 +72,8 @@ which lists these under `manual`) when:
 
 Pass the screenshot as it is. Do not resize it or draw a camera cutout: the
 frame already has the camera. Two things to say plainly when they come up:
-iPhone Duo sizes were checked in the Xcode simulator, not on a real phone,
+iPhone Duo sizes were checked in the Xcode simulator, except 1383 × 2034
+(an outer screenshot with Shift Left Edge on, from a real phone),
 and the HomeView frames are unofficial, made from Apple Store photos.
 
 ## Where files go

@@ -208,7 +208,7 @@ Asset resolution order:
 
 Setup behavior:
 
-- `frames setup` downloads the current asset archive from `https://cdn.macstories.net/images/uploads/2026/11/18/appleframes431-1795036082113-06f3c2ecbf.zip` (AppleFrames431.zip, 55,029,373 bytes, SHA-256 `97c0009a9c0de1bd635bae74f2906d3036eadfe4cededc4bef27ab9894a5ad08`), pack version 4.3.1. It is the same pack the Apple Frames shortcut uses and covers iPhone 18 Pro, 18 Pro Max, iPhone Duo and its Book and Laptop poses, MacBook Pro with PROLED XDR Display, iPad mini (A20 Pro), Apple Watch Ultra 4, and Apple HomeView. It has 319 PNGs. Device frames are cropped to the device so canvases carry no empty border. If `frames doctor` notes that the pack predates one of these devices or poses, re-run `frames setup` to update it.
+- `frames setup` downloads the current asset archive from `https://cdn.macstories.net/images/uploads/2026/12/04/appleframes432-1796385474177-39e9252ad7.zip` (AppleFrames432.zip, 56,046,118 bytes, SHA-256 `0d0778f72cc44366c37fb8c6690ef5fe8964eaa32651652eed55f8b01635e9f9`), pack version 4.3.2. It is the same pack the Apple Frames shortcut uses and covers iPhone 18 Pro, 18 Pro Max, iPhone Duo and its Book and Laptop poses, MacBook Pro with PROLED XDR Display, iPad mini (A20 Pro), Apple Watch Ultra 4, Apple HomeView, and iPhone Duo screenshots taken with Shift Left Edge on. It has 323 PNGs. Device frames are cropped to the device so canvases carry no empty border. If `frames doctor` notes that the pack predates one of these devices or poses, re-run `frames setup` to update it.
 - `frames setup /path/to/Frames` points the CLI at an existing asset folder instead of downloading.
 - `--assets` and `setup PATH` take a local folder, not a URL or ZIP file. The separate `Frames-Duo-Experimental` pack from 1.4.1 is superseded; switch users to the standard pack with `frames setup`.
 - The asset folder must contain `NewFrames.json`, `version.txt`, and the frame/mask PNGs.
@@ -224,11 +224,12 @@ iPhone Duo screenshots are detected by exact width and height:
 | Input width × height | Frame |
 | --- | --- |
 | 1398 × 2034 | iPhone Duo Outer Portrait |
+| 1383 × 2034 | iPhone Duo Outer Shifted Portrait (Shift Left Edge on) |
 | 2034 × 1398 | iPhone Duo Outer Landscape |
 | 2007 × 2853 | iPhone Duo Inner Portrait |
 | 2853 × 2007 | iPhone Duo Inner Landscape |
 
-All four have Night Sky (default) and Star White finishes. The inner sizes are the Xcode 27.1 simulator's captures and frame at 1:1; mockups at Apple's announced 1878 × 2670 or 2670 × 1878 are scaled to the same frames. Do not resize the input yourself or add a camera cutout; the outer camera is part of Apple's frame. `--device "iPhone Duo Outer Open"` frames a 1398 × 2034 input in Apple's rear view, with the display on the right; it is never selected automatically, and `frames list` shows it under manual frames. Simulator inner-display recordings (2006 × 2852, rotation-tagged) are not detected automatically; pass `--device` with the matching inner orientation. Outer landscape artwork has the camera at the top left, so screenshots taken in the opposite landscape orientation show the frame's camera over content.
+1383 × 2034 is an outer portrait screenshot taken with Settings > Display & Brightness > Shift Left Edge on (verified on a real iPhone Duo); it needs pack 4.3.2 and the frame draws the black strip the setting leaves on the left. All have Night Sky (default) and Star White finishes. The inner sizes are the Xcode 27.1 simulator's captures and frame at 1:1; mockups at Apple's announced 1878 × 2670 or 2670 × 1878 are scaled to the same frames. Do not resize the input yourself or add a camera cutout; the outer camera is part of Apple's frame. `--device "iPhone Duo Outer Open"` frames a 1398 × 2034 input in Apple's rear view, with the display on the right; it is never selected automatically, and `frames list` shows it under manual frames. Simulator inner-display recordings (2006 × 2852, rotation-tagged) are not detected automatically; pass `--device` with the matching inner orientation. Outer landscape artwork has the camera at the top left, so screenshots taken in the opposite landscape orientation show the frame's camera over content.
 
 ```bash
 frames --json info duo.png
