@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.0.2 — 2026-12-04
+
+Frames 2.0.2 frames iPhone Duo screenshots taken with Shift Left Edge turned on, and moves to asset pack 4.3.2. Run `frames setup` after updating to download it.
+
+### iPhone Duo Shift Left Edge
+
+- Settings > Display & Brightness > Shift Left Edge moves iPhone Duo's outer display content right to make room for a case, and leaves a black strip along the left edge. Outer portrait screenshots are then 1383 × 2034 instead of 1398 × 2034, and Frames stopped with "no frame" for them.
+- These screenshots now frame as iPhone Duo Outer Shifted Portrait. The frame draws the strip in black and places the screenshot to its right, so it matches the phone. Night Sky and Star White; it uses your saved iPhone Duo Outer color. Screen recordings at that size work too.
+- Measured on a real iPhone Duo. Landscape outer screenshots with the setting on are not supported yet.
+
+### Asset pack 4.3.2
+
+`frames setup` now downloads [AppleFrames432.zip](https://cdn.macstories.net/images/uploads/2026/12/04/appleframes432-1796385474177-39e9252ad7.zip), pack version 4.3.2.
+
+- Adds the two Shift Left Edge frames, their mask, and a colorless copy of the Night Sky frame to pack 4.3.1, for 323 PNGs. With the copy, Frames 2.0.1 and earlier, including the engine inside Frames Capability Host, frame these screenshots in Night Sky once the pack is installed. Every file from 4.3.1 is byte-identical, and the catalog only gains the 1383 × 2034 entry.
+- `scripts/build_duo_shifted_assets.py` builds the new files from the pack's own Outer Portrait frames.
+- The Apple Frames shortcut 4.3.1 puts pack 4.3.1 back the next time it runs. Update the shortcut to 4.3.2 with this release.
+- The ZIP is 56,046,118 bytes with SHA-256 `0d0778f72cc44366c37fb8c6690ef5fe8964eaa32651652eed55f8b01635e9f9`.
+
 ## 2.0.1 — 2026-12-03
 
 Frames 2.0.1 adds a notarized download, so you no longer need Xcode or an Apple Development certificate to use Frames in AI apps.

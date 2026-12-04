@@ -4,7 +4,7 @@ Frames adds Apple's iPhone Duo bezels to screenshots and screen recordings of bo
 
 ## Set up
 
-Update Frames using your [installation method](../README.md#installation), then run `frames setup` to download the current pack, [AppleFrames431.zip](https://cdn.macstories.net/images/uploads/2026/11/18/appleframes431-1795036082113-06f3c2ecbf.zip). `frames doctor` tells you when your pack predates iPhone Duo or the partially open poses.
+Update Frames using your [installation method](../README.md#installation), then run `frames setup` to download the current pack, [AppleFrames432.zip](https://cdn.macstories.net/images/uploads/2026/12/04/appleframes432-1796385474177-39e9252ad7.zip). `frames doctor` tells you when your pack predates iPhone Duo or the partially open poses.
 
 If you used the separate `Frames-Duo-Experimental` pack from Frames 1.4.1, run `frames setup` too. It saves the standard pack as your default, and you can delete the old folder. An existing `FRAMES_ASSETS` environment variable takes precedence over the saved path; update or unset it if it points at the old pack.
 
@@ -15,11 +15,18 @@ Frames detects the display and orientation from both input dimensions:
 | Input width × height | Automatic frame |
 | --- | --- |
 | 1398 × 2034 | iPhone Duo Outer Portrait |
+| 1383 × 2034 | iPhone Duo Outer Shifted Portrait (Shift Left Edge on) |
 | 2034 × 1398 | iPhone Duo Outer Landscape |
 | 2007 × 2853 | iPhone Duo Inner Portrait |
 | 2853 × 2007 | iPhone Duo Inner Landscape |
 
 These are the sizes the Xcode 27.1 iPhone Duo simulator captures, and they match the screen openings in Apple's artwork exactly. Apple's specifications list the inner display at 1878 × 2670; mockups made at that size, or 2670 × 1878, are also detected and scaled to the same frames. Do not resize screenshots yourself or add a camera cutout; the outer camera is part of Apple's frame.
+
+### Shift Left Edge
+
+Settings > Display & Brightness > Shift Left Edge moves the outer display's content right to make room for a case, and leaves a black strip along the left edge. Screenshots leave the strip out: an outer portrait screenshot is 1383 × 2034, 15 pixels narrower, with rounded black corners on its left side. Frames 2.0.2 and asset pack 4.3.2 frame these as iPhone Duo Outer Shifted Portrait, which draws the strip in black, so the content sits where it does on the phone. It uses your saved iPhone Duo Outer color.
+
+The 1383 × 2034 size comes from a real iPhone Duo; the setting is not in the Xcode 27.1 simulator. Landscape outer screenshots with the setting on are not supported yet.
 
 ## Views and finishes
 
