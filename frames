@@ -1528,13 +1528,17 @@ def _video_rotation_filter(rotation):
 
 
 def _rotated_video_meta(video_meta, rotation):
+    """Describe the frames ffmpeg hands the filters: upright from rotation metadata, then turned by --rotate."""
     rotated = dict(video_meta)
-    rotated["source_width"] = video_meta["width"]
-    rotated["source_height"] = video_meta["height"]
-    rotated["source_dimensions"] = f"{video_meta['width']}x{video_meta['height']}"
+    width, height = _video_display_size(video_meta)
+    rotated["source_width"] = width
+    rotated["source_height"] = height
+    rotated["source_dimensions"] = f"{width}x{height}"
     rotated["rotation"] = rotation
+    rotated["display_rotation"] = 0
     if rotation in {"clockwise", "counterclockwise"}:
-        rotated["width"], rotated["height"] = video_meta["height"], video_meta["width"]
+        width, height = height, width
+    rotated["width"], rotated["height"] = width, height
     return rotated
 
 
