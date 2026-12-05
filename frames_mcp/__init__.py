@@ -8,7 +8,7 @@ host/PROTOCOL.md.
 
 from __future__ import annotations
 
-VERSION = "2.0.2"
+VERSION = "2.0.3"
 SERVER_NAME = "frames"
 SERVER_TITLE = "Frames"
 HTTP_DEFAULT_PORT = 7368

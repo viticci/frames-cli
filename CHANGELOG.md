@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.0.3 — 2026-12-05
+
+Frames 2.0.3 frames landscape iPhone Duo screenshots taken with Shift Left Edge turned on, matches rotated screen recordings the way they play, and moves to asset pack 4.3.3. Run `frames setup` after updating to download it.
+
+### iPhone Duo Shift Left Edge in landscape
+
+- With the setting on, outer landscape screenshots are 2034 × 1383 instead of 2034 × 1398, and Frames stopped with "Unknown device" for them. 2.0.2 handled portrait only.
+- These screenshots now frame as iPhone Duo Outer Shifted Landscape. Outer Landscape shows the phone with its camera at the top left, so the display's left edge, and the strip the setting leaves there, is at the bottom. The frame draws the strip in black below the screenshot. Night Sky and Star White; it uses your saved iPhone Duo Outer color.
+- Measured on a real iPhone Duo: the screenshot's rounded black corners are on its bottom edge, next to the strip.
+
+### Rotated screen recordings
+
+- A recording stored sideways with a rotation flag, like some landscape iPad mini recordings, matched the frame for its stored shape. A landscape recording got the portrait frame, with half the screen left white. Frames now matches the size the recording plays at. Thanks to guitaripod for the fix (#21).
+- `--rotate` now turns the picture after the flag, so it's only for recordings that still play sideways, which have no flag. The README and skills suggested `--rotate counterclockwise` for these iPad recordings. For flagged ones, that picked the landscape frame but left the picture sideways and clipped. The docs now say when to use it.
+- `video-info --rotate` showed the stored size as the source, for example "1512x2316 → 1512x2316". It now shows the upright size.
+
+### Asset pack 4.3.3
+
+`frames setup` now downloads [AppleFrames433.zip](https://cdn.macstories.net/images/uploads/2026/12/05/appleframes433-1796476908063-9e51345c3b.zip), pack version 4.3.3.
+
+- Adds the two landscape Shift Left Edge frames, their mask, and a colorless copy of the Night Sky frame to pack 4.3.2, for 327 PNGs. Every file from 4.3.2 is byte-identical, and the catalog only gains the 2034 × 1383 entry. With the colorless copy, Frames 2.0.2, including the engine inside Frames Capability Host, frames these screenshots in Night Sky once the pack is installed.
+- `scripts/build_duo_shifted_assets.py` builds both orientations and adds whichever the base pack lacks. Built from pack 4.3.1, it gives the same portrait files as 4.3.2.
+- The Apple Frames shortcut 4.3.2 puts pack 4.3.2 back the next time it runs. Update the shortcut to 4.3.3 with this release.
+- The ZIP is 56,890,259 bytes with SHA-256 `31f63eec882e94c53716beb2c93acde84b1a7ec7327184e04f4b0a3fb666235b`.
+
 ## 2.0.2 — 2026-12-04
 
 Frames 2.0.2 frames iPhone Duo screenshots taken with Shift Left Edge turned on, and moves to asset pack 4.3.2. Run `frames setup` after updating to download it.

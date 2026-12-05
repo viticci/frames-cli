@@ -323,7 +323,15 @@ class VideoHelperTests(unittest.TestCase):
                     color_arg="Silver",
                     strict_color=True,
                 )
+            # A recording stored sideways with a rotation flag reports its upright size as the source.
+            flagged = dict(video_meta, width=2622, height=1206, display_rotation=90)
+            with mock.patch.object(frames, "probe_video", return_value=flagged):
+                turned = frames._video_info_for_path(
+                    Path("demo.mp4"), assets, device_dict, color_arg="Silver", rotation="180"
+                )
 
+        self.assertEqual((turned["source_dimensions"], turned["dimensions"]), ("1206x2622", "1206x2622"))
+        self.assertEqual(turned["device"], "iPhone 17 Pro Portrait")
         self.assertEqual(info["device"], "iPhone 17 Pro Portrait")
         self.assertEqual(info["primary_match"], "iPhone 17 Portrait")
         self.assertEqual(info["dimensions"], "1206x2622")

@@ -24,7 +24,7 @@ description: Frame screenshots and screen recordings with the `frames` CLI. Use 
 - `frames video --preset compact|balanced|best` controls H.264/HEVC export size/quality, including HEVC-alpha; `best` is the default. The default video canvas is opaque white except with `--alpha` or `--codec hevc-alpha`. For small opaque exports, use `--preset compact` with `--background black` or `--background "#RRGGBB"`. Video exports report output file size and source-vs-output savings in human and JSON output.
 - Use `frames video --codec hevc-alpha ...` for transparent HEVC-with-alpha `.mov` delivery on macOS with a compatible ffmpeg build. Use `--alpha` or `--background transparent` for ProRes 4444 `.mov` editing/compositing output unless `--codec hevc-alpha` is explicitly selected. Normal H.264/HEVC MP4 output is opaque; legacy `--alpha --codec hevc` still selects ProRes.
 - Explicit ProRes and HEVC-alpha output file paths must use a `.mov` extension. Use an output directory when you want the CLI to pick the `.mov` filename.
-- Use `frames video --rotate clockwise|counterclockwise|180 ...` when a screen recording's visual orientation differs from its encoded dimensions. This is common with some landscape iPad recordings that probe as portrait.
+- Use `frames video --rotate clockwise|counterclockwise|180 ...` only when a recording plays sideways because it has no rotation flag. Frames 2.0.3 and later turn a recording upright from its flag, so a landscape iPad recording stored as portrait with a flag already matches the landscape frame; `--rotate` would turn it sideways.
 - H.264/HEVC MP4 and HEVC-alpha MOV exports pad odd dimensions to even encoded dimensions. Check `output_dimensions` and `padded` for individual outputs, or top-level `dimensions` for merges, in JSON output.
 
 ## Quick Reference
@@ -50,7 +50,7 @@ frames video --background black --preset compact recording.mp4
 frames video --background "#f5f5f5" --preset compact recording.mp4
 frames video --preset balanced recording.mp4
 frames video --preset best recording.mp4
-frames video --rotate counterclockwise ipad-landscape-recording.mp4
+frames video --rotate counterclockwise sideways-recording.mp4
 frames video --alpha recording.mp4
 frames video --codec hevc-alpha recording.mp4
 frames video --codec hevc-alpha --preset compact -o delivery.mov recording.mp4
@@ -111,7 +111,7 @@ frames setup /path/to/Frames
 - Merge multiple framed outputs with physical-size normalization by default.
 - Frame `.mp4`, `.mov`, and `.m4v` files through `frames video`; single-video audio is preserved unless `--strip-audio` is passed.
 - Use `--preset compact`, `--preset balanced`, or `--preset best` to tune H.264/HEVC export size/quality, including HEVC-alpha. `best` is the default.
-- Use `--rotate clockwise|counterclockwise|180` to rotate videos before auto-detection and framing.
+- Use `--rotate clockwise|counterclockwise|180` to rotate videos before auto-detection and framing. Frames already applies a recording's rotation flag; `--rotate` turns the picture further, so use it only for recordings without one.
 - MP4/H.264, MP4/HEVC, and HEVC-alpha MOV outputs use even encoded dimensions. Single-output JSON reports `output_dimensions` and `padded`; merged JSON reports the final size in top-level `dimensions`.
 - Report output file size and savings after video export in both human output and `--json` agent output.
 - Use `--codec hevc-alpha` for macOS HEVC-alpha MOV delivery, or `--alpha` / `--background transparent` for ProRes 4444 MOV. HEVC-alpha supports single, simultaneous merge, and sequential merge output with the same rotation, color, mask, scaling, and audio rules.
@@ -160,7 +160,7 @@ frames setup /path/to/Frames
 - `--preset compact|balanced|best` controls H.264/HEVC hardware bitrate and software CRF. For HEVC-alpha, these presets set target bitrates of 4M, 7M, and 10M respectively; `best` is the default. Targets are not guaranteed file sizes. ProRes MOV files can be much larger; all presets keep the same ProRes settings.
 - `--quality N` is an expert software H.264/HEVC CRF override; lower is higher quality. HEVC-alpha rejects `--quality`; use `--preset` instead.
 - HEVC-alpha requires macOS and an ffmpeg build with `hevc_videotoolbox`, its `alpha_quality` option, and BGRA input support. The CLI checks these before rendering and reports unsupported configurations without silently falling back to an opaque codec. If unavailable, update ffmpeg or explicitly choose ProRes with `--alpha` and remove `--codec hevc-alpha`. `doctor` checks general video tool readiness; it does not certify HEVC-alpha support.
-- `--rotate clockwise|counterclockwise|180` is applied before device matching, resizing, masks, and framing.
+- `--rotate clockwise|counterclockwise|180` is applied after the recording's rotation flag and before device matching, resizing, masks, and framing.
 - `--color random` randomizes independently per input. `--colors "A,B,random"` maps values to expanded inputs by order and the count must match after directory expansion.
 - `video-info` accepts `--device`, `--color`, `--colors`, and `--rotate`; it uses the same resolution rules as `frames video`.
 - Taildrop or other delivery is separate from `frames`; render first, verify the output, then use the delivery workflow the user requested.
@@ -208,7 +208,7 @@ Asset resolution order:
 
 Setup behavior:
 
-- `frames setup` downloads the current asset archive from `https://cdn.macstories.net/images/uploads/2026/12/04/appleframes432-1796385474177-39e9252ad7.zip` (AppleFrames432.zip, 56,046,118 bytes, SHA-256 `0d0778f72cc44366c37fb8c6690ef5fe8964eaa32651652eed55f8b01635e9f9`), pack version 4.3.2. It is the same pack the Apple Frames shortcut uses and covers iPhone 18 Pro, 18 Pro Max, iPhone Duo and its Book and Laptop poses, MacBook Pro with PROLED XDR Display, iPad mini (A20 Pro), Apple Watch Ultra 4, Apple HomeView, and iPhone Duo screenshots taken with Shift Left Edge on. It has 323 PNGs. Device frames are cropped to the device so canvases carry no empty border. If `frames doctor` notes that the pack predates one of these devices or poses, re-run `frames setup` to update it.
+- `frames setup` downloads the current asset archive from `https://cdn.macstories.net/images/uploads/2026/12/05/appleframes433-1796476908063-9e51345c3b.zip` (AppleFrames433.zip, 56,890,259 bytes, SHA-256 `31f63eec882e94c53716beb2c93acde84b1a7ec7327184e04f4b0a3fb666235b`), pack version 4.3.3. It is the same pack the Apple Frames shortcut uses and covers iPhone 18 Pro, 18 Pro Max, iPhone Duo and its Book and Laptop poses, MacBook Pro with PROLED XDR Display, iPad mini (A20 Pro), Apple Watch Ultra 4, Apple HomeView, and iPhone Duo screenshots taken with Shift Left Edge on, in portrait and landscape. It has 327 PNGs. Device frames are cropped to the device so canvases carry no empty border. If `frames doctor` notes that the pack predates one of these devices or poses, re-run `frames setup` to update it.
 - `frames setup /path/to/Frames` points the CLI at an existing asset folder instead of downloading.
 - `--assets` and `setup PATH` take a local folder, not a URL or ZIP file. The separate `Frames-Duo-Experimental` pack from 1.4.1 is superseded; switch users to the standard pack with `frames setup`.
 - The asset folder must contain `NewFrames.json`, `version.txt`, and the frame/mask PNGs.
@@ -226,10 +226,11 @@ iPhone Duo screenshots are detected by exact width and height:
 | 1398 × 2034 | iPhone Duo Outer Portrait |
 | 1383 × 2034 | iPhone Duo Outer Shifted Portrait (Shift Left Edge on) |
 | 2034 × 1398 | iPhone Duo Outer Landscape |
+| 2034 × 1383 | iPhone Duo Outer Shifted Landscape (Shift Left Edge on) |
 | 2007 × 2853 | iPhone Duo Inner Portrait |
 | 2853 × 2007 | iPhone Duo Inner Landscape |
 
-1383 × 2034 is an outer portrait screenshot taken with Settings > Display & Brightness > Shift Left Edge on (verified on a real iPhone Duo); it needs pack 4.3.2 and the frame draws the black strip the setting leaves on the left. All have Night Sky (default) and Star White finishes. The inner sizes are the Xcode 27.1 simulator's captures and frame at 1:1; mockups at Apple's announced 1878 × 2670 or 2670 × 1878 are scaled to the same frames. Do not resize the input yourself or add a camera cutout; the outer camera is part of Apple's frame. `--device "iPhone Duo Outer Open"` frames a 1398 × 2034 input in Apple's rear view, with the display on the right; it is never selected automatically, and `frames list` shows it under manual frames. Simulator inner-display recordings (2006 × 2852, rotation-tagged) are not detected automatically; pass `--device` with the matching inner orientation. Outer landscape artwork has the camera at the top left, so screenshots taken in the opposite landscape orientation show the frame's camera over content.
+1383 × 2034 and 2034 × 1383 are outer screenshots taken with Settings > Display & Brightness > Shift Left Edge on (verified on a real iPhone Duo). The frames draw the black strip the setting leaves along the display's left edge: on the left in portrait, which needs pack 4.3.2, and at the bottom in landscape, which needs pack 4.3.3 (Frames 2.0.2 frames it in Night Sky only). All have Night Sky (default) and Star White finishes. The inner sizes are the Xcode 27.1 simulator's captures and frame at 1:1; mockups at Apple's announced 1878 × 2670 or 2670 × 1878 are scaled to the same frames. Do not resize the input yourself or add a camera cutout; the outer camera is part of Apple's frame. `--device "iPhone Duo Outer Open"` frames a 1398 × 2034 input in Apple's rear view, with the display on the right; it is never selected automatically, and `frames list` shows it under manual frames. Simulator inner-display recordings (2006 × 2852, rotation-tagged) are not detected automatically; pass `--device` with the matching inner orientation. Outer landscape artwork has the camera at the top left, so screenshots taken in the opposite landscape orientation show the frame's camera over content.
 
 ```bash
 frames --json info duo.png
@@ -290,4 +291,4 @@ If an exact older variant is required, pass `--device` with the exact frame name
 7. For multi-video previews, choose `frames video -m` for simultaneous playback and `frames video -m --playback-offset` for left-to-right sequential playback.
 8. Prefer `--strip-audio` for generated test artifacts unless the user specifically wants audio preserved.
 9. After video rendering, verify with `ffprobe` when final output audio state, duration, codec, or stream count matters. For HEVC-alpha transparency, verify with a native Apple decoder or the intended Apple app: `ffprobe` and software HEVC decoding may expose only the opaque `yuv420p` base layer. That alone does not prove alpha is missing.
-10. If an iPad screen recording probes as portrait but the visible content is landscape, rerun `video-info` with `--rotate counterclockwise` or `--rotate clockwise` and verify it resolves to the landscape frame before rendering.
+10. If `video-info` matches a portrait frame for a recording whose content is landscape, the recording has no rotation flag: rerun `video-info` with `--rotate counterclockwise` or `--rotate clockwise` and verify it resolves to the landscape frame before rendering. Recordings with a flag already match the way they play (Frames 2.0.3 and later).
