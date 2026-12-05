@@ -35,12 +35,12 @@ except ImportError:
 
 warnings.simplefilter("error", Image.DecompressionBombWarning)
 
-VERSION = "2.0.2"
+VERSION = "2.0.3"
 APP_NAME = "frames"
 HOME = Path.home()
 CONFIG_DIR = HOME / ".config" / "frames"
 CONFIG_FILE = CONFIG_DIR / "config.json"
-ASSETS_URL = "https://cdn.macstories.net/images/uploads/2026/12/04/appleframes432-1796385474177-39e9252ad7.zip"
+ASSETS_URL = "https://cdn.macstories.net/images/uploads/2026/12/05/appleframes433-1796476908063-9e51345c3b.zip"
 ASSETS_MIN_VERSION = 4
 # Newest devices and poses in the standard pack, each with a frame that proves
 # it is installed; doctor suggests updating packs that lack any of them.
@@ -52,7 +52,7 @@ LATEST_PACK_FRAMES = {
     "Apple Watch Ultra 4": "Watch Ultra 4",
     "the iPhone Duo Book and Laptop poses": "iPhone Duo Inner Partially Open Portrait",
     "Apple HomeView": "HomeView",
-    "the iPhone Duo Shift Left Edge setting": "iPhone Duo Outer Shifted Portrait",
+    "the iPhone Duo Shift Left Edge setting in landscape": "iPhone Duo Outer Shifted Landscape",
 }
 LARGE_IMAGE_WARN_DIMENSION = 20000
 LARGE_IMAGE_MAX_DIMENSION = 50000
@@ -570,6 +570,7 @@ FRAME_COLORS = {
     "iPhone Duo Outer Portrait":   ["Night Sky", "Star White"],
     "iPhone Duo Outer Shifted Portrait": ["Night Sky", "Star White"],
     "iPhone Duo Outer Landscape":  ["Night Sky", "Star White"],
+    "iPhone Duo Outer Shifted Landscape": ["Night Sky", "Star White"],
     "iPhone Duo Inner Portrait":   ["Night Sky", "Star White"],
     "iPhone Duo Inner Landscape":  ["Night Sky", "Star White"],
     "iPhone Duo Inner Partially Open Landscape": ["Night Sky", "Star White"],
@@ -1646,8 +1647,7 @@ def _video_info_for_path(
     user_defaults=None,
     device_index=None,
 ):
-    source_meta = probe_video(path)
-    video_meta = _rotated_video_meta(source_meta, rotation)
+    video_meta = _rotated_video_meta(probe_video(path), rotation)
     frame_meta = resolve_frame_metadata(
         video_meta["width"],
         video_meta["height"],
@@ -1686,9 +1686,9 @@ def _video_info_for_path(
         "physicalHeight": frame_meta["physicalHeight"],
         "is_variant": frame_meta["is_variant"],
         "rotation": rotation,
-        "source_width": source_meta["width"],
-        "source_height": source_meta["height"],
-        "source_dimensions": f"{source_meta['width']}x{source_meta['height']}",
+        "source_width": video_meta["source_width"],
+        "source_height": video_meta["source_height"],
+        "source_dimensions": video_meta["source_dimensions"],
         **_video_output_dimension_info(frame_meta["frame_width"], frame_meta["frame_height"]),
     }
 
@@ -4075,7 +4075,7 @@ def build_parser():
     video_p.add_argument("--alpha", action="store_true", help="Use transparent ProRes MOV unless --codec hevc-alpha is set; --background overrides transparency")
     video_p.add_argument("--preset", choices=tuple(VIDEO_PRESETS), default=DEFAULT_VIDEO_PRESET, help="H.264/HEVC/HEVC-alpha size/quality preset (default: best; no effect on ProRes)")
     video_p.add_argument("--quality", type=int, default=None, help="Software H.264/HEVC CRF override, 0-51; lower is higher quality; not supported for hevc-alpha")
-    video_p.add_argument("--rotate", choices=tuple(VIDEO_ROTATIONS), default="none", help="Rotate video before device detection/framing: none, clockwise, counterclockwise, or 180")
+    video_p.add_argument("--rotate", choices=tuple(VIDEO_ROTATIONS), default="none", help="Turn video after its rotation flag, before device detection/framing: none, clockwise, counterclockwise, or 180")
     video_p.add_argument("--spacing", "-s", type=int, default=60, help="Merge spacing in pixels (default: 60)")
     video_p.add_argument("--no-scale", action="store_true", help="Disable proportional scaling when merging different devices")
     video_p.add_argument("--output", "-o", help="Output directory or single output file; explicit ProRes/HEVC-alpha filenames must end in .mov")
@@ -4129,7 +4129,7 @@ def build_parser():
     video_info_p.add_argument("--color", "-c", help="Frame color name, index, or 'random'")
     video_info_p.add_argument("--colors", help="Comma-separated per-input colors (e.g. Silver,random)")
     video_info_p.add_argument("--device", "-d", help='Force a named frame (e.g. "iPhone Duo Outer Open" for outer screen + back)')
-    video_info_p.add_argument("--rotate", choices=tuple(VIDEO_ROTATIONS), default="none", help="Rotate video before device detection: none, clockwise, counterclockwise, or 180")
+    video_info_p.add_argument("--rotate", choices=tuple(VIDEO_ROTATIONS), default="none", help="Turn video after its rotation flag, before device detection: none, clockwise, counterclockwise, or 180")
 
     # Setup command
     setup_p = sub.add_parser("setup", help="Download assets or configure path")

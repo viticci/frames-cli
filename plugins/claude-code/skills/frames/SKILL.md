@@ -45,10 +45,11 @@ requests. Change them only when the user asks for something they do not give:
 - Several recordings in one video: `merge: true` plays them all at once and
   drops the audio. `playback_offset: true` plays them left to right, one
   after another, and keeps each one's audio.
-- Sideways result: some landscape iPad recordings report a portrait size.
+- Sideways result: Frames turns a recording upright from its rotation flag.
   When the content is landscape but `frames_video_info` matches a portrait
-  frame, call it again with `rotate: clockwise` or `counterclockwise`, and
-  render once it matches the landscape frame.
+  frame, the recording has no flag: call it again with `rotate: clockwise`
+  or `counterclockwise`, and render once it matches the landscape frame.
+  Don't add `rotate` to a recording that already matches.
 - Checking a transparent result: HEVC-alpha transparency shows only in Apple
   players. A probe that reports an opaque video does not mean the alpha is
   missing; do not tell the user it is.
@@ -73,7 +74,7 @@ which lists these under `manual`) when:
 Pass the screenshot as it is. Do not resize it or draw a camera cutout: the
 frame already has the camera. Two things to say plainly when they come up:
 iPhone Duo sizes were checked in the Xcode simulator, except 1383 × 2034
-(an outer screenshot with Shift Left Edge on, from a real phone),
+and 2034 × 1383 (outer screenshots with Shift Left Edge on, from a real phone),
 and the HomeView frames are unofficial, made from Apple Store photos.
 
 ## Where files go

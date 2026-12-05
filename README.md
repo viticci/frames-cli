@@ -153,6 +153,7 @@ Frames **1.5.0 or later** frames iPhone Duo screenshots and recordings with Appl
 | 1398 × 2034 | iPhone Duo Outer Portrait |
 | 1383 × 2034 | iPhone Duo Outer Shifted Portrait (Shift Left Edge on) |
 | 2034 × 1398 | iPhone Duo Outer Landscape |
+| 2034 × 1383 | iPhone Duo Outer Shifted Landscape (Shift Left Edge on) |
 | 2007 × 2853 | iPhone Duo Inner Portrait |
 | 2853 × 2007 | iPhone Duo Inner Landscape |
 
@@ -163,7 +164,7 @@ frames -c "Star White" duo.png
 frames -d "iPhone Duo Outer Open" outer-portrait.png
 ```
 
-With Settings > Display & Brightness > Shift Left Edge on, iPhone Duo leaves a black strip along the left edge of the outer display to make room for a case, and outer portrait screenshots are 1383 × 2034. Frames **2.0.2 or later** with asset pack 4.3.2 frames them with that strip, so they line up with the device. Run `frames setup` once after updating.
+With Settings > Display & Brightness > Shift Left Edge on, iPhone Duo leaves a black strip along the left edge of the outer display to make room for a case, and outer screenshots are 15 pixels smaller across that edge: 1383 × 2034 in portrait and 2034 × 1383 in landscape. Frames **2.0.3 or later** with asset pack 4.3.3 frames both with that strip, so they line up with the device; 2.0.2 and pack 4.3.2 frame portrait only. Run `frames setup` once after updating.
 
 Frames **1.7.2 or later** with asset pack 4.2.2 also frames inner-display screenshots on a partially open iPhone Duo. Book Pose takes landscape screenshots and Laptop Pose takes portrait screenshots. Neither is selected automatically, so pick one by name:
 
@@ -229,8 +230,8 @@ frames video --codec hevc-alpha recording.mp4
 # Tip: inspect the video match before spending time rendering
 frames --json video-info recording.mp4
 
-# Tip: rotate landscape iPad screen recordings that are encoded as portrait
-frames video --rotate counterclockwise ipad-landscape-recording.mp4
+# Tip: turn a recording that plays sideways because it has no rotation flag
+frames video --rotate counterclockwise sideways-recording.mp4
 
 # Tip: merge framed videos and play them left to right
 frames video -m --playback-offset 1.mp4 2.mp4
@@ -309,7 +310,7 @@ frames video --strip-audio recording.mp4
 frames video --preset compact recording.mp4
 frames video --preset balanced recording.mp4
 frames video --preset best recording.mp4
-frames video --rotate counterclockwise ipad-landscape-recording.mp4
+frames video --rotate counterclockwise sideways-recording.mp4
 frames video -d "iPhone Duo Book Pose" inner-landscape.mov
 frames video -m --alpha 1.mp4 2.mp4
 frames video -m --background transparent 1.mp4 2.mp4
@@ -323,7 +324,7 @@ When framing several videos individually, Frames rejects output paths that would
 
 The canvas outside the device bezel is white by default, or transparent with `--alpha` or `--codec hevc-alpha`. Use `--background white`, `--background black`, or a hex color such as `--background "#f5f5f5"` to choose an opaque background. An explicit background applies to the entire canvas, including any padding.
 
-Some iPad screen recordings are visually landscape but encoded as portrait video frames. In that case, inspect with `frames --json video-info recording.mp4`; if the match is portrait while the content is landscape, pass `--rotate counterclockwise` or `--rotate clockwise` so Frames rotates before device detection and framing.
+Frames turns a recording upright from its rotation flag before it picks a frame. Some landscape iPad recordings are stored as portrait video with a flag; from Frames 2.0.3 they match the landscape frame with no extra options. Use `--rotate counterclockwise`, `--rotate clockwise`, or `--rotate 180` only for a recording that still plays sideways, which means it has no flag. Check with `frames --json video-info recording.mp4` first: on a recording that already matches, `--rotate` turns the picture sideways.
 
 Use `--alpha` or `--background transparent` to create transparent ProRes 4444 `.mov` output unless you explicitly select `--codec hevc-alpha`. This works for single videos and merged videos. `--alpha --codec hevc` still selects ProRes; `--codec hevc` alone remains opaque HEVC MP4. If you pass an explicit output file for ProRes or HEVC-alpha, it must use a `.mov` extension.
 
