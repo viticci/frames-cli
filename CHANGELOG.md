@@ -13,7 +13,7 @@ Frames 2.0.3 frames landscape iPhone Duo screenshots taken with Shift Left Edge 
 ### Rotated screen recordings
 
 - A recording stored sideways with a rotation flag, like some landscape iPad mini recordings, matched the frame for its stored shape. A landscape recording got the portrait frame, with half the screen left white. Frames now matches the size the recording plays at. Thanks to guitaripod for the fix (#21).
-- `--rotate` now turns the picture after the flag, so it's only for recordings that still play sideways, which have no flag. The README and skills suggested `--rotate counterclockwise` for these iPad recordings; that never helped for flagged ones, and the docs now say when to use it.
+- `--rotate` now turns the picture after the flag, so it's only for recordings that still play sideways, which have no flag. The README and skills suggested `--rotate counterclockwise` for these iPad recordings. For flagged ones, that picked the landscape frame but left the picture sideways and clipped. The docs now say when to use it.
 - `video-info --rotate` showed the stored size as the source, for example "1512x2316 → 1512x2316". It now shows the upright size.
 
 ### Asset pack 4.3.3
