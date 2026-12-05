@@ -639,6 +639,19 @@ class VideoHelperTests(unittest.TestCase):
         self.assertEqual(rotated["duration"], 21.665)
         self.assertEqual(meta, source_meta)
 
+    def test_rotation_metadata_turns_a_landscape_recording_upright(self):
+        meta = {"width": 1512, "height": 2316, "display_rotation": 90}
+
+        rotated = frames._rotated_video_meta(meta, "none")
+
+        self.assertEqual((rotated["width"], rotated["height"]), (2316, 1512))
+        self.assertEqual(rotated["source_dimensions"], "2316x1512")
+        self.assertEqual(frames._video_display_size(rotated), (2316, 1512))
+
+        turned = frames._rotated_video_meta(meta, "counterclockwise")
+
+        self.assertEqual((turned["width"], turned["height"]), (1512, 2316))
+
     def test_180_rotation_keeps_dimensions(self):
         meta = {"width": 1640, "height": 2360}
 
