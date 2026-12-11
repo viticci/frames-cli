@@ -523,7 +523,7 @@ frames --json --copy screenshot.png   # valid JSON on stdout
 
 Force a specific device frame instead of auto-detecting from the screenshot dimensions. Skips automatic variant resolution, so the exact device you specify is used. Useful when multiple devices share a resolution.
 
-An input with the screen's shape but a different size is scaled to fill the screen. This covers Mac screenshots taken at a scaled resolution, such as 2560 × 1656 from a 2880 × 1864 MacBook Air. Recordings are scaled the same way. An input with a different shape is drawn as before, with a warning that it may not fill the screen.
+From Frames 2.0.4, an input with the screen's shape but a different size is scaled to fill the screen. This covers Mac screenshots taken at a scaled resolution, such as 2560 × 1656 from a 2880 × 1864 MacBook Air. Recordings are scaled the same way. An input with a different shape is drawn as before, with a warning that it may not fill the screen.
 
 ```bash
 frames -d "iPhone 17 Pro Portrait" screenshot.png

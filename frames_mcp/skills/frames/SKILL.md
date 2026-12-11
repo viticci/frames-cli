@@ -68,6 +68,9 @@ which lists these under `manual`) when:
   right, for an outer portrait screenshot. None is chosen automatically.
 - iPhone Duo inner-display recordings from the simulator: name
   `iPhone Duo Inner Portrait` or `iPhone Duo Inner Landscape`.
+- A Mac screenshot taken at a scaled resolution, such as 2560 × 1656 from a
+  15-inch MacBook Air: name the Mac. Frames scales a screenshot with the
+  screen's shape to fill it, and warns when the shape differs.
 - Apple HomeView on a wall: `HomeView Wall Mounted`. Plain `HomeView` is
   the default.
 
