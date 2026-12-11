@@ -101,6 +101,30 @@ class ImageTests(unittest.TestCase):
             json_path.write_text(json.dumps({"1125": {"name": "Pack"}}), encoding="utf-8")
             self.assertEqual(frames.load_json(root)["1125"]["name"], "Pack")
 
+    def test_device_flag_fills_the_screen_with_a_scaled_screenshot(self):
+        # Issue #22: a 2560x1656 screenshot from a 2880x1864 MacBook Air, here at 1/96 scale.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            name = "MacBook Air M5 15"
+            Image.new("RGBA", (40, 30)).save(root / f"{name}.png")
+            catalog = {"30": {"overlap": {"20": {"name": name, "x": "5", "y": "4"}}}}
+            Image.new("RGB", (24, 16), "red").save(root / "scaled.png")
+            Image.new("RGB", (24, 24), "red").save(root / "square.png")
+
+            image, info = frames.frame_screenshot(root / "scaled.png", root, catalog, force_device=name)
+            self.assertTrue(info["resized"])
+            self.assertEqual(image.getchannel("A").getbbox(), (5, 4, 35, 24))
+            video = frames.resolve_frame_metadata(24, 16, root, catalog, force_device=name)
+            self.assertEqual((video["resize_width"], video["resize_height"]), (30, 20))
+
+            # Another shape is drawn unscaled as before, with a warning.
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                image, info = frames.frame_screenshot(root / "square.png", root, catalog, force_device=name)
+            self.assertFalse(info["resized"])
+            self.assertEqual(image.getchannel("A").getbbox(), (5, 4, 29, 28))
+            self.assertIn("different shape", stderr.getvalue())
+
     def test_ipad_mini_offsets_correct_only_the_published_values(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

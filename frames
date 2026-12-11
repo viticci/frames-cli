@@ -666,6 +666,10 @@ MISSING_DEVICE_ENTRIES = {
     },
 }
 
+# How far an input's aspect ratio may differ from a --device screen's and still be
+# scaled to fill it. Scaled Mac resolutions round to well within 1%.
+SCREEN_ASPECT_TOLERANCE = 0.01
+
 # ── Core Engine ──────────────────────────────────────────────────────────────
 
 def load_json(assets_dir):
@@ -757,8 +761,94 @@ def installed_variants(model_name, device_dict):
     return names
 
 
-def resolve_device_entry(width, height, device_dict, force_device=None, device_index=None, verbose=False):
-    """Resolve dimensions or an explicit device into a final frame entry."""
+def _catalog_screen_sizes(name, device_dict):
+    """Yield (width, height or None) for each catalog entry of a device: its resize
+    target when it scales the input, otherwise the input size its key names."""
+    rows = []
+    for key, value in device_dict.items():
+        if key == "variants":
+            rows += [(None, None, entry) for entry in value.values()]
+        elif "overlap" in value:
+            rows += [(key, height, entry) for height, entry in value["overlap"].items()]
+        else:
+            rows.append((key, None, value))
+    for key, height, entry in rows:
+        if entry.get("name") != name:
+            continue
+        if entry.get("resizeWidth"):
+            resize_height = entry.get("resizeHeight")
+            yield int(entry["resizeWidth"]), int(resize_height) if resize_height else None
+        elif key is not None:
+            yield int(key), int(height) if height else None
+
+
+def device_screen_size(name, device_dict, assets_dir=None):
+    """Return the (width, height) of a device's screen opening, or None if unknown.
+
+    The catalog gives the size first; when it names only a width, the device's mask
+    and then the primary frame it is a variant of supply the height. The height stays
+    None when none of them has it."""
+    sizes = list(_catalog_screen_sizes(name, device_dict))
+    width = sizes[0][0] if sizes else None
+    height = next((h for w, h in sizes if w == width and h), None)
+    if height is None and assets_dir is not None:
+        mask_path = Path(assets_dir) / f"{name}_mask.png"
+        if mask_path.exists():
+            with Image.open(mask_path) as mask:
+                size = mask.size[::-1] if asset_is_sideways(name, mask.size) else mask.size
+            if width in (None, size[0]):
+                width, height = size
+    if height is None:
+        primary = next((p for p, row in FRAME_VARIANTS.items() if p != name and name in row), None)
+        primary_size = device_screen_size(primary, device_dict, assets_dir) if primary else None
+        if primary_size and width in (None, primary_size[0]):
+            width, height = primary_size
+    return (width, height) if width else None
+
+
+def _detects_as(width, height, device_dict, name):
+    """True when auto-detection maps this input size to the device or one of its variants."""
+    entry, primary = detect_device_size(width, height, device_dict)
+    return bool(entry) and (name == primary or name in FRAME_VARIANTS.get(primary, ()))
+
+
+def _fit_forced_entry(entry, width, height, device_dict, assets_dir=None):
+    """Scale an input chosen with --device to fill that device's screen.
+
+    A Mac screenshot taken at a scaled resolution, say 2560x1656 on a 2880x1864
+    MacBook Air, has the screen's shape but not its size. An input whose aspect ratio
+    is within SCREEN_ASPECT_TOLERANCE is scaled to the screen exactly. Any other shape
+    is drawn as before, with a warning: some of those still look right, such as a
+    slightly taller screenshot whose extra rows fall under the bezel. When the pack
+    gives only the screen's width, the input is scaled to that width, as width-only
+    resize entries do."""
+    name = entry["name"]
+    screen = device_screen_size(name, device_dict, assets_dir)
+    if not screen or (width, height) == screen:
+        return entry
+    screen_width, screen_height = screen
+    fitted = {key: value for key, value in entry.items() if key not in ("resizeWidth", "resizeHeight")}
+    fitted["resizeWidth"] = screen_width
+    if screen_height is None:
+        return fitted
+    if abs((width / height) / (screen_width / screen_height) - 1) > SCREEN_ASPECT_TOLERANCE:
+        print(
+            f"  {C.yellow('Warning')}: the {width}x{height} input has a different shape from the "
+            f"{name} screen ({screen_width}x{screen_height}), so it may not fill the screen.",
+            file=sys.stderr,
+        )
+        return entry
+    fitted["resizeHeight"] = screen_height
+    return fitted
+
+
+def resolve_device_entry(width, height, device_dict, force_device=None, device_index=None, verbose=False,
+                         assets_dir=None):
+    """Resolve dimensions or an explicit device into a final frame entry.
+
+    An explicit device draws an input size that auto-detection already maps to it as
+    before; any other size is scaled to its screen (see _fit_forced_entry). Pass
+    assets_dir so a device's mask can supply a screen height the catalog lacks."""
     if force_device:
         entry = (device_index or build_device_name_index(device_dict)).get(force_device)
         if not entry:
@@ -768,6 +858,9 @@ def resolve_device_entry(width, height, device_dict, force_device=None, device_i
                     "Book and Laptop poses. Run `frames setup` to download the current pack."
                 )
             raise ValueError(f"Device '{force_device}' not found in dictionary")
+        # Warped poses check their own input sizes.
+        if not entry.get("warp") and not _detects_as(width, height, device_dict, entry["name"]):
+            entry = _fit_forced_entry(entry, width, height, device_dict, assets_dir)
         return entry, entry["name"], entry["name"], False
 
     entry, primary_name = detect_device_size(width, height, device_dict)
@@ -1143,6 +1236,7 @@ def frame_screenshot(
         force_device=force_device,
         device_index=device_index,
         verbose=verbose,
+        assets_dir=assets_dir,
     )
 
     # 3. Color
@@ -1711,6 +1805,7 @@ def resolve_frame_metadata(
         force_device=force_device,
         device_index=device_index,
         verbose=verbose,
+        assets_dir=assets_dir,
     )
     warp = entry.get("warp")
     # Only warped frames depend on the size ffmpeg delivers after it applies rotation metadata.
