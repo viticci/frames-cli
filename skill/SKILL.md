@@ -105,6 +105,7 @@ frames setup /path/to/Frames
 
 - Auto-detect devices from screenshot width, with height-based overlap disambiguation where needed.
 - Resolve width-sharing devices to the newest default frame automatically. Pass `--device` to skip variant resolution.
+- With `--device`, an input with the screen's shape but another size (a Mac screenshot at a scaled resolution) is scaled to fill the screen; a different shape is drawn as before, with a warning.
 - Apply frame colors by exact name, 1-based numeric index, `default`, or `random`.
 - Use `--colors` for per-input colors on images and videos; it maps comma-separated values to expanded inputs by order.
 - Apply masks when the asset entry requires clipping.

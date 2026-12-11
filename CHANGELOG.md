@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.4 — 2026-12-11
+
+Frames 2.0.4 fills the screen when you pick a device with `--device` for a screenshot taken at another size, such as a Mac screenshot taken at a scaled display resolution. No new asset pack.
+
+### Scaled screenshots with `--device`
+
+- A MacBook set to a scaled resolution takes screenshots with the screen's shape but not its size: 2560 × 1656 on a 15-inch MacBook Air, whose panel is 2880 × 1864. With `-d "MacBook Air M5 15"`, Frames pasted the screenshot unscaled in the top-left corner of the screen and left the rest empty. Thanks to KevinLeeeee323 for the report (#22).
+- With `--device`, a screenshot or recording with the screen's shape, within 1%, is now scaled to fill the screen exactly. Whether `--device` scaled at all used to depend on the order of the asset pack's catalog, so MacBook Pro M5 14 scaled to the right width but could leave a strip at the bottom, and MacBook Air M5 15, MacBook Pro 13, iMac, and Studio Display didn't scale.
+- A size Frames already matches to the device you pick frames exactly as before, and so does automatic detection.
+- A screenshot with a different shape is framed as before, with a warning that it may not fill the screen. Some of these still look right, such as a MacBook Pro PROLED 14 screenshot in the MacBook Pro M5 14 frame, whose extra rows fall under the bezel.
+- Where the asset pack gives only the screen's width, as for iMac, Studio Display, and several iPads and Apple Watches, `--device` scales the input to that width.
+- Without `--device`, Frames still picks a frame from the screenshot's width, so a scaled Mac screenshot can match another Mac or none. Pick the Mac with `--device`.
+
 ## 2.0.3 — 2026-12-05
 
 Frames 2.0.3 frames landscape iPhone Duo screenshots taken with Shift Left Edge turned on, matches rotated screen recordings the way they play, and moves to asset pack 4.3.3. Run `frames setup` after updating to download it.
