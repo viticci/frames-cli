@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0 — 2026-12-19
+
+Frames 2.2.0 fixes a crash on Macs where your account can't open `/usr/local/bin`. No new asset pack.
+
+- `frames mcp status` and `frames mcp doctor` stopped with "Permission denied: '/usr/local/bin/tailscale'" when only root could open `/usr/local/bin`, because Frames looks for Tailscale there. So did `frames mcp install tailscale`. Frames now skips a folder it can't open and looks in the next place. Only the copy of Frames inside Frames Capability Host, or one running on Python 3.13 or earlier, was affected.
+- The check for Homebrew, when Frames offers to install ffmpeg, had the same problem and the same fix.
+
 ## 2.1.1 — 2026-12-19
 
 Frames 2.1.1 gives Frames Capability Host and Install Frames a new pixel icon: a phone frame. Nothing else changes, and there is no new asset pack.

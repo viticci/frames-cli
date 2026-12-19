@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import time
@@ -28,6 +29,12 @@ MOUNT_PATH = f"/{SERVER_NAME}"
 CLIENT_ID = "tailscale"
 CLIENT_NAME = "Your other devices (Tailscale)"
 STATUS_LIMIT = 1024 * 1024
+# Where Tailscale installs its command when it isn't on PATH.
+TAILSCALE_LOCATIONS = (
+    "/usr/local/bin/tailscale",
+    "/opt/homebrew/bin/tailscale",
+    "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
+)
 
 
 class TailnetError(RuntimeError):
@@ -35,20 +42,18 @@ class TailnetError(RuntimeError):
 
 
 def tailscale_path() -> Path | None:
-    override = __import__("os").environ.get("FRAMES_TAILSCALE_PATH")
+    # os.path.isfile, not Path.is_file: /usr/local/bin can belong to root alone,
+    # and up to Python 3.13 the Path version raises there.
+    override = os.environ.get("FRAMES_TAILSCALE_PATH")
     if override:
         candidate = Path(override).expanduser()
-        return candidate if candidate.is_file() else None
+        return candidate if os.path.isfile(candidate) else None
     found = shutil.which("tailscale")
     if found:
         return Path(found)
-    for candidate in (
-        Path("/usr/local/bin/tailscale"),
-        Path("/opt/homebrew/bin/tailscale"),
-        Path("/Applications/Tailscale.app/Contents/MacOS/Tailscale"),
-    ):
-        if candidate.is_file():
-            return candidate
+    for location in TAILSCALE_LOCATIONS:
+        if os.path.isfile(location):
+            return Path(location)
     return None
 
 
