@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.0 — 2026-12-19
+
+Frames 2.1.0 updates file uploads in the MCP server to the current draft of MCP's Files extension. It matters only if an AI app uploads files to Frames over Tailscale. Framing is unchanged, and there is no new asset pack.
+
+### File uploads over MCP
+
+- When an app calls Frames over Tailscale with a file that isn't in the request, Frames answers with an address to upload it to. On December 14 the draft [changed the form of that answer](https://github.com/modelcontextprotocol/experimental-ext-file-uploads/pull/21): it is now MCP's own `input_required` result, with the upload addresses in `_meta` under `io.modelcontextprotocol/files`. It used to be a separate `upload_required` result.
+- Frames sends only the new form. An app that knows only `upload_required` can't upload large files to Frames 2.1.0 until it supports the new draft. It can still send files inline, up to 4 MiB over Tailscale.
+- Files sent inline, the upload itself, the second call with `requestState`, and downloads work as before. So do apps on the same Mac, which send files inline or as paths.
+- The Files extension is still experimental, so its format can change again.
+
 ## 2.0.4 — 2026-12-11
 
 Frames 2.0.4 fills the screen when you pick a device with `--device` for a screenshot taken at another size, such as a Mac screenshot taken at a scaled display resolution. No new asset pack.
