@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.1 — Unreleased
+## 2.1.1 — 2026-12-19
 
 Frames 2.1.1 gives Frames Capability Host and Install Frames a new pixel icon: a phone frame. Nothing else changes, and there is no new asset pack.
 
