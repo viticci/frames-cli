@@ -352,8 +352,9 @@ class MCPTests(unittest.TestCase):
 
         try:
             asked = post({"name": "frames_frame", "arguments": {"images": [file_input]}})["result"]
-            self.assertEqual(asked["resultType"], "upload_required")
-            target = asked["uploads"][0]
+            self.assertEqual(asked["resultType"], "input_required")
+            self.assertNotIn("inputRequests", asked)
+            target = asked["_meta"][FILES]["uploads"][0]
             self.assertEqual((target["fileId"], target["credentials"]), ("f1", "include"))
             retry = {"name": "frames_frame", "arguments": {"images": [file_input]}, "requestState": asked["requestState"]}
             early = post(retry)["result"]  # before the upload: refused, and the state stays usable
