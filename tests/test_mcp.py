@@ -286,6 +286,29 @@ class MCPTests(unittest.TestCase):
         finally:
             squatter.close()
 
+    def test_tailscale_lookup_skips_a_folder_this_user_cannot_open(self):
+        # /usr/local/bin can belong to root alone. Up to Python 3.13, which the
+        # host bundles, Path.is_file() raises there instead of returning False.
+        import tempfile
+        from unittest import mock
+        from frames_mcp import tailscale
+
+        with tempfile.TemporaryDirectory() as folder:
+            locked, app = Path(folder) / "locked", Path(folder) / "Tailscale"
+            locked.mkdir()
+            app.touch()
+            locked.chmod(0)
+            try:
+                with mock.patch.object(tailscale, "TAILSCALE_LOCATIONS", (str(locked / "tailscale"), str(app))), \
+                     mock.patch.object(tailscale.shutil, "which", return_value=None), \
+                     mock.patch.dict("os.environ"):
+                    os.environ.pop("FRAMES_TAILSCALE_PATH", None)
+                    self.assertEqual(tailscale.tailscale_path(), app)
+                    os.environ["FRAMES_TAILSCALE_PATH"] = str(locked / "tailscale")
+                    self.assertIsNone(tailscale.tailscale_path())
+            finally:
+                locked.chmod(0o700)
+
     def test_status_says_when_the_keychain_blocked_the_health_check(self):
         from unittest import mock
         from frames_mcp import credentials, http_transport, tailscale
