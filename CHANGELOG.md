@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Frames Capability Host and Install Frames have a new pixel icon: a phone frame.
+
 ## 2.1.0 — 2026-12-19
 
 Frames 2.1.0 updates file uploads in the MCP server to the current draft of MCP's Files extension. It matters only if an AI app uploads files to Frames over Tailscale. Framing is unchanged, and there is no new asset pack.
