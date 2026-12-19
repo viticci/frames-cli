@@ -131,7 +131,8 @@ path form only.
   48 MiB per call.
 - **Over Tailscale (HTTP):** files up to 4 MiB can go inline. Larger ones,
   such as screen recordings up to 4 GiB, upload out of band. The call
-  returns `upload_required` with one target per file. The app PUTs each file
+  returns `input_required` with one upload target per file, listed in
+  `_meta` under `io.modelcontextprotocol/files`. The app PUTs each file
   there with its usual token and calls again with the `requestState` it got.
   Frames checks the state, the arguments, and the bytes, uses each state
   once, then frames the files.

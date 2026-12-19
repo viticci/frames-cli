@@ -4,8 +4,8 @@ Uploads follow the draft `io.modelcontextprotocol/files` flow:
 
 1. The client calls a tool with a FileInput that has no `data`.
 2. The server checks everything it can without the bytes, then answers
-   `resultType: "upload_required"` with one `path` target per file and a
-   signed `requestState`.
+   `resultType: "input_required"` with a signed `requestState` and, in
+   `_meta` under the extension's name, one `path` target per file.
 3. The client PUTs each file's bytes to its target, under the MCP address,
    with its MCP bearer token (`credentials: "include"`).
 4. The client retries the same call with `requestState`. The server verifies
@@ -35,7 +35,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from .files import FileRef
+from .files import FILES_EXTENSION, FileRef
 from .jsonrpc import INVALID_PARAMS, JsonRpcError
 from .paths import ensure_private_dir, uploads_root
 
@@ -115,7 +115,7 @@ class FileTransfers:
 
     def upload_request(self, tool: str, arguments: dict[str, Any], principal: str,
                        refs: list[tuple[FileRef, str]]) -> dict[str, Any]:
-        """An UploadRequiredResult with one target per file that has no data.
+        """An InputRequiredResult whose `_meta` has one target per file that has no data.
 
         Each file comes with the media type Frames will require, taken from
         its own table rather than from the client's `mimeType` text.
@@ -148,7 +148,8 @@ class FileTransfers:
             "nonce": secrets.token_urlsafe(16),
             "uploadIssued": True,
         }
-        return {"resultType": "upload_required", "uploads": targets, "requestState": self._sign(state)}
+        return {"resultType": "input_required", "requestState": self._sign(state),
+                "_meta": {FILES_EXTENSION: {"uploads": targets}}}
 
     # A retry follows the extension's order: verify the state and what it is
     # bound to, confirm the bytes arrived, and only then consume the state.
